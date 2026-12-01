@@ -183,15 +183,30 @@ void yyerror(const char *msg);
 
 
     if_stmt
-    : KW_IF '(' expr ')' block                  // if (expr) {....}
-    | KW_IF '(' expr ')' block KW_ELSE block    // if (expr) {....} else {...}
-    | KW_IF '(' expr ')' block KW_ELSE if_stmt  // if (expr) {....} else if_statment (nesting)
+    : KW_IF '(' expr ')' block // if (expr) {....}
+    | KW_IF '(' expr ')' block KW_ELSE block // if (expr) {....} else {...}
+    | KW_IF '(' expr ')' block KW_ELSE if_stmt // if (expr) {....} else if_statment (nesting)
     ;
+
     while_stmt
     : KW_WHILE '(' expr ')' block;
 
+    // for nested while
+    /*
+    while_stmt ends with block.
+    A block contains stmts,
+    a stmts is made of statements,
+    and while_stmt is one of the alternatives of statement
+    */
+
+    /*
+    do {
+    block
+    }
+    while (expr)
+    */
     repeat_stmt
-    : KW_REPEAT ;
+    : KW_REPEAT block KW_UNTIL '(' expr ')' ';' ;
 
     for_stmt
     : KW_FOR ;
