@@ -1,0 +1,37 @@
+// M3 valid: while (knead), repeat-until (stir ... until),
+// break (enough), continue (skip) and return (voila).
+
+mozzarella n = 10;
+
+knead (n > 0) {
+    n = n - 1;
+}
+
+knead (n < 10) {
+    mozzarella step = 2;
+    n = n + step;
+    taste (n == 4) {
+        skip;
+    }
+    taste (n >= 8) {
+        enough;
+    }
+}
+
+stir {
+    n = n - 2;
+} until (n <= 0);
+
+stir {
+    mozzarella k = 1;
+    n = n + k;
+} until (n >= 5 && n != 7);
+
+stir { } until (hot);
+
+knead (cold) { }
+
+// return outside a function is a Phase II semantic error,
+// so the Phase I grammar accepts it on purpose.
+voila;
+voila n + 1;

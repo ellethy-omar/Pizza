@@ -62,124 +62,248 @@ void yyerror(const char *msg);
 
 %%
 
-/* ======================================================================
- * SECTION A: CORE (owner: M2)
- * program top_item type prim_type decl
- * ====================================================================== */
+    /* ======================================================================
+    * SECTION A: CORE (owner: M2)
+    * program top_item type prim_type decl
+    * ====================================================================== */
 
-program     : %empty
-            | program top_item
-            ;
+    program
+    : %empty
+    | program top_item
+    ;
 
-top_item    : decl
-            | statement
-            | func_def
-            | class_def
-            ;
+    top_item
+    : decl
+    | statement
+    | func_def
+    | class_def
+    ;
 
-type        : prim_type
-            | IDENT                     /* class name: Point p; */
-            ;
+    type
+    : prim_type
+    | IDENT /* class name: Point p; */
+    ;
 
-prim_type   : KW_INT
-            | KW_FLOAT
-            | KW_BOOL
-            | KW_CHAR
-            | KW_STRING
-            ;
+    prim_type
+    : KW_INT
+    | KW_FLOAT
+    | KW_BOOL
+    | KW_CHAR
+    | KW_STRING
+    ;
 
-decl        : type IDENT ';'
-            | type IDENT '=' expr ';'
-            | KW_CONST type IDENT '=' expr ';'      /* constants need an initializer */
-            ;
+    decl
+    : type IDENT ';'
+    | type IDENT '=' expr ';'
+    | KW_CONST type IDENT '=' expr ';' /* constants need an initializer */
+    ;
 
-/* ======================================================================
- * SECTION B: EXPRESSIONS (owner: M2)
- * expr literal assignment lvalue
- * ====================================================================== */
+    /* ======================================================================
+    * SECTION B: EXPRESSIONS (owner: M2)
+    * expr literal assignment lvalue
+    * ====================================================================== */
 
-expr        : expr OR  expr
-            | expr AND expr
-            | expr EQ  expr
-            | expr NE  expr
-            | expr '<' expr
-            | expr '>' expr
-            | expr LE  expr
-            | expr GE  expr
-            | expr '+' expr
-            | expr '-' expr
-            | expr '*' expr
-            | expr '/' expr
-            | expr '%' expr
-            | '-' expr %prec UMINUS
-            | '!' expr
-            | literal
-            | postfix
-            ;
+    expr
+    : expr OR expr
+    | expr AND expr
+    | expr EQ expr
+    | expr NE expr
+    | expr '<' expr
+    | expr '>' expr
+    | expr LE expr
+    | expr GE expr
+    | expr '+' expr
+    | expr '-' expr
+    | expr '*' expr
+    | expr '/' expr
+    | expr '%' expr
+    | '-' expr %prec UMINUS
+    | '!' expr
+    | literal
+    | postfix
+    ;
 
-literal     : INT_LIT
-            | FLOAT_LIT
-            | CHAR_LIT
-            | STRING_LIT
-            | BOOL_LIT
-            ;
+    literal
+    : INT_LIT
+    | FLOAT_LIT
+    | CHAR_LIT
+    | STRING_LIT
+    | BOOL_LIT
+    ;
 
-/* No ';' here: M3's for_stmt reuses assignment as the loop step. */
-assignment  : lvalue '=' expr
-            ;
+    /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
+    assignment
+    : lvalue '=' expr
+    ;
 
-lvalue      : IDENT
-            | postfix '.' IDENT         /* obj.attr = ... (needs M4's real postfix) */
-            ;
+    lvalue
+    : IDENT
+    | postfix '.' IDENT /* obj.attr = ... (needs M4's real postfix) */
+    ;
 
-/* ======================================================================
- * SECTION C: CONTROL FLOW AND BLOCKS (owner: M3)
- * statement block decls stmts if_stmt while_stmt repeat_stmt for_stmt
- * for_init switch_stmt cases case case_const case_body default_opt
- *
- * STUBS written by M2-1 so the file builds. M3 replaces them.
- * ====================================================================== */
+    /* ======================================================================
+    * SECTION C: CONTROL FLOW AND BLOCKS (owner: M3)
+    * statement block decls stmts if_stmt while_stmt repeat_stmt for_stmt
+    * for_init switch_stmt cases case case_const case_body default_opt
+    *
+    * STUBS written by M2-1 so the file builds. M3 replaces them.
+    * ====================================================================== */
 
-statement   : assignment ';'
-            | call ';'
-            | if_stmt
-            | while_stmt
-            | repeat_stmt
-            | for_stmt
-            | switch_stmt
-            | block
-            ;
+    statement
+    : assignment ';'
+    | call ';'
+    | if_stmt
+    | while_stmt
+    | repeat_stmt
+    | for_stmt
+    | switch_stmt
+    | block
+    | KW_BREAK ';'
+    | KW_CONTINUE ';'
+    | KW_RETURN ';'
+    | KW_RETURN expr ';'
+    ;
 
-block       : '{' '}' ;
-if_stmt     : KW_IF ;
-while_stmt  : KW_WHILE ;
-repeat_stmt : KW_REPEAT ;
-for_stmt    : KW_FOR ;
-switch_stmt : KW_SWITCH ;
+    block
+    : '{''}' // empty block
+    | '{' statementList '}' // StatementList
+    | '{' declList '}' // declare List
+    | '{' declList statementList '}' // declares before statements
+    ;
 
-/* ======================================================================
- * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
- * func_def params_opt params param call args_opt args postfix
- * class_def members_opt member ctor_def
- *
- * STUBS written by M2-1 so the file builds. M4 replaces them.
- * '(' expr ')' is included early so M2 can test parenthesized expressions;
- * it belongs in the final postfix anyway (Phase1-Work-Division.md §6.2).
- * ====================================================================== */
+    statementList
+    : statement
+    | statementList statement
+    ;
 
-func_def    : KW_VOID IDENT '(' ')' block
-            ;
+    declList
+    : decl
+    | declList decl
+    ;
 
-call        : IDENT '(' ')'
-            ;
 
-postfix     : IDENT
-            | call
-            | '(' expr ')'
-            ;
+    if_stmt
+    : KW_IF '(' expr ')' block // if (expr) {....}
+    | KW_IF '(' expr ')' block KW_ELSE block // if (expr) {....} else {...}
+    | KW_IF '(' expr ')' block KW_ELSE if_stmt // if (expr) {....} else if_statment (nesting)
+    ;
 
-class_def   : KW_CLASS
-            ;
+    while_stmt
+    : KW_WHILE '(' expr ')' block;
+
+    // for nested while
+    /*
+    while_stmt ends with block.
+    A block contains stmts,
+    a stmts is made of statements,
+    and while_stmt is one of the alternatives of statement
+    */
+
+    /*
+    do {
+    block
+    }
+    while (expr)
+    */
+    repeat_stmt
+    : KW_REPEAT block KW_UNTIL '(' expr ')' ';' ;
+
+    /*
+    for int i = 0 -> decl
+    for i = 0 -> assignment
+    i < 5 -> expression
+    i = i + 1 -> assignment
+    */
+
+    for_init
+    : assignment ';'
+    | decl
+    ;
+
+    for_stmt
+    : KW_FOR '(' for_init expr ';' assignment ')' block
+    ;
+
+    /*
+    * Case labels are literal constants only (like C and Java):
+    * int, negative int, char, string, bool.
+    * - No floats: a switch tests exact equality, which is unreliable
+    *   for floating-point values (0.1 + 0.2 != 0.3).
+    * - No variables, not even secretSauce constants: the parser cannot tell
+    *   them apart from normal variables without a symbol table (Phase II).
+    *   Constant labels also allow jump tables and duplicate-case detection.
+    */
+    case_const
+    : INT_LIT
+    | CHAR_LIT
+    | STRING_LIT
+    | BOOL_LIT
+    | '-' INT_LIT
+    ;
+
+    // statement contains the break keyword
+    // and break keyword is optional
+    // case body could be empty also
+    case_body
+    : statementList
+    | %empty
+    ;
+
+    case
+    : KW_CASE case_const ':' case_body
+    ;
+
+    default_stmt
+    : KW_DEFAULT ':' case_body
+    ;
+
+    caseList
+    : case
+    | caseList case
+    ;
+
+    /*
+    menu (x) { }                         ← rejected
+    menu (x) { houseSpecial: y = 1; }    ← rejected (default only, no cases)
+
+    checked this both, but C and Java allow it.
+    But since it is not reasonable code or has no meaning,
+    so it is useful for me to not allow it.
+    */
+
+    switch_stmt
+    : KW_SWITCH '(' expr ')' '{' caseList '}'
+    | KW_SWITCH '(' expr ')' '{' caseList default_stmt '}'
+    ;
+
+
+    /* ======================================================================
+    * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
+    * func_def params_opt params param call args_opt args postfix
+    * class_def members_opt member ctor_def
+    *
+    * STUBS written by M2-1 so the file builds. M4 replaces them.
+    * '(' expr ')' is included early so M2 can test parenthesized expressions;
+    * it belongs in the final postfix anyway (Phase1-Work-Division.md §6.2).
+    * ====================================================================== */
+
+    func_def
+    : KW_VOID IDENT '(' ';' ';' ')' block
+    ;
+
+    call
+    : IDENT '(' ')'
+    ;
+
+    postfix
+    : IDENT
+    | call
+    | '(' expr ')'
+    ;
+
+    class_def
+    : KW_CLASS
+    ;
 
 %%
 

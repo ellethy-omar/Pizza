@@ -1,0 +1,75 @@
+// M3 valid: switch (menu / dish / houseSpecial): every kind of case constant,
+// negative labels, fall-through, empty bodies, optional default,
+// declarations inside braces, and a switch inside a switch.
+
+mozzarella size = 2;
+mozzarella price = 0;
+olive letter = 'L';
+dough name = "big";
+oven ready = hot;
+
+// int labels, fall-through (dish 2 is empty), default last
+menu (size) {
+    dish 1:
+        price = 50;
+        enough;
+    dish 2:
+    dish 3:
+        price = 80;
+        enough;
+    houseSpecial:
+        price = 100;
+}
+
+// negative labels, no default
+menu (size - 5) {
+    dish -1:
+        price = 10;
+        enough;
+    dish -2:
+        price = 20;
+}
+
+// char labels
+menu (letter) {
+    dish 'S': price = 1; enough;
+    dish 'L': price = 3; enough;
+}
+
+// string labels
+menu (name) {
+    dish "small": price = 1;
+    dish "big": price = 2;
+}
+
+// bool labels
+menu (ready) {
+    dish hot: price = 1;
+    dish cold: price = 0;
+}
+
+// empty body on the last case and on the default
+menu (size) {
+    dish 1:
+    houseSpecial:
+}
+
+// declarations inside a case need braces
+menu (size) {
+    dish 1: {
+        mozzarella extra = 5;
+        price = price + extra;
+    }
+    enough;
+}
+
+// switch inside a switch
+menu (size) {
+    dish 1:
+        menu (letter) {
+            dish 'L': price = 99;
+        }
+        enough;
+    houseSpecial:
+        price = 0;
+}

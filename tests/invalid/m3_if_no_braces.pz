@@ -1,0 +1,4 @@
+// M3 invalid: braces are mandatory on control bodies.
+mozzarella x = 1;
+taste (x > 0)
+    x = 0;

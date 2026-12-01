@@ -1,0 +1,5 @@
+// M3 invalid: for (slice) header with only two parts.
+mozzarella t = 0;
+slice (mozzarella i = 0; i < 8) {
+    t = t + i;
+}

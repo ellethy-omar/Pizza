@@ -1,0 +1,6 @@
+// M3 invalid (design decision): a switch with only a default.
+mozzarella size = 1;
+menu (size) {
+    houseSpecial:
+        size = 0;
+}

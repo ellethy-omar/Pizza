@@ -1,0 +1,6 @@
+// M3 invalid: float case labels are not allowed (exact equality is unreliable).
+ranch w = 2.5;
+menu (w) {
+    dish 2.5:
+        w = 0.0;
+}

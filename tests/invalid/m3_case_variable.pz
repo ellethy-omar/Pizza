@@ -1,0 +1,7 @@
+// M3 invalid: case labels must be literal constants, not variables.
+mozzarella size = 1;
+mozzarella small = 1;
+menu (size) {
+    dish small:
+        size = 0;
+}

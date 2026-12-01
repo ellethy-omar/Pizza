@@ -1,0 +1,46 @@
+// M3 valid: if, if-else, else-if chains, and different kinds of conditions.
+
+mozzarella x = 7;
+oven ready = hot;
+
+taste (x > 5) {
+    x = 0;
+}
+
+taste (x > 5) {
+    x = 0;
+} otherwise {
+    x = x + 1;
+}
+
+taste (x > 10) {
+    x = 0;
+} otherwise taste (x > 5) {
+    x = 1;
+} otherwise taste (x > 2) {
+    x = 2;
+} otherwise {
+    x = 3;
+}
+
+// else-if chain with no final else
+taste (x == 1) {
+    x = 10;
+} otherwise taste (x == 2) {
+    x = 20;
+}
+
+// conditions: bool variable, negation, literal, parentheses, logic
+taste (ready) { x = 1; }
+taste (!ready) { x = 2; }
+taste (hot) { x = 3; }
+taste (!(x == 3) && ready || x >= 100) { x = 4; }
+
+// body with declarations first, then statements
+taste (ready) {
+    mozzarella y = 5;
+    x = x + y;
+}
+
+// empty bodies
+taste (cold) { } otherwise { }

@@ -1,0 +1,6 @@
+// M3 invalid: a declaration after a statement inside a block.
+{
+    mozzarella x = 1;
+    x = x + 1;
+    mozzarella y = 2;
+}

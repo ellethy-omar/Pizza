@@ -1,0 +1,3 @@
+// M3 invalid (design decision): a switch needs at least one case.
+mozzarella size = 1;
+menu (size) { }

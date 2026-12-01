@@ -1,0 +1,6 @@
+// M3 invalid: repeat-until must end with a semicolon.
+mozzarella n = 3;
+stir {
+    n = n - 1;
+} until (n <= 0)
+n = 0;

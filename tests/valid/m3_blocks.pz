@@ -1,0 +1,36 @@
+// M3 valid: the four block shapes, nested bare blocks,
+// and IDENT starting both a declaration (Point p;) and a statement (p = 1;).
+
+{ }
+
+{
+    mozzarella a = 1;
+    ranch w = 2.5;
+}
+
+{
+    a = 2;
+    w = w * 2.0;
+}
+
+{
+    mozzarella b = 3;
+    secretSauce mozzarella MAX = 12;
+    b = b + MAX;
+}
+
+{
+    mozzarella outer = 1;
+    {
+        mozzarella inner = 2;
+        {
+            inner = inner + outer;
+        }
+    }
+    { }
+}
+
+{
+    Point p;
+    p = 1;
+}
