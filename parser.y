@@ -224,8 +224,58 @@ void yyerror(const char *msg);
     : KW_FOR '(' for_init expr ';' assignment ')' block
     ;
 
+    /*
+    * Case labels are literal constants only (like C and Java):
+    * int, negative int, char, string, bool.
+    * - No floats: a switch tests exact equality, which is unreliable
+    *   for floating-point values (0.1 + 0.2 != 0.3).
+    * - No variables, not even secretSauce constants: the parser cannot tell
+    *   them apart from normal variables without a symbol table (Phase II).
+    *   Constant labels also allow jump tables and duplicate-case detection.
+    */
+    case_const
+    : INT_LIT
+    | CHAR_LIT
+    | STRING_LIT
+    | BOOL_LIT
+    | '-' INT_LIT
+    ;
+
+    // statement contains the break keyword
+    // and break keyword is optional
+    // case body could be empty also
+    case_body
+    : statementList
+    | %empty
+    ;
+
+    case
+    : KW_CASE case_const ':' case_body
+    ;
+
+    default_stmt
+    : KW_DEFAULT ':' case_body
+    ;
+
+    caseList
+    : case
+    | caseList case
+    ;
+
+    /*
+    menu (x) { }                         ← rejected
+    menu (x) { houseSpecial: y = 1; }    ← rejected (default only, no cases)
+
+    checked this both, but C and Java allow it.
+    But since it is not reasonable code or has no meaning,
+    so it is useful for me to not allow it.
+    */
+
     switch_stmt
-    : KW_SWITCH ;
+    : KW_SWITCH '(' expr ')' '{' caseList '}'
+    | KW_SWITCH '(' expr ')' '{' caseList default_stmt '}'
+    ;
+
 
     /* ======================================================================
     * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
