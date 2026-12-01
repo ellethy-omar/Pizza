@@ -1,0 +1,81 @@
+// M3 valid: deep nesting (3+ levels). Every control structure appears
+// inside every other one at least once.
+
+mozzarella i = 0;
+mozzarella j = 0;
+mozzarella n = 0;
+oven ready = hot;
+
+// level 1: while > level 2: for > level 3: if > level 4: switch
+knead (i < 3) {
+    mozzarella count = 0;
+    slice (j = 0; j < 3; j = j + 1) {
+        taste (i == j) {
+            menu (i) {
+                dish 0:
+                    count = count + 1;
+                    enough;
+                houseSpecial:
+                    count = count + 2;
+            }
+        } otherwise {
+            skip;
+        }
+    }
+    i = i + 1;
+}
+
+// level 1: repeat > level 2: switch > level 3: while > level 4: block
+stir {
+    menu (n) {
+        dish 0:
+            knead (n < 5) {
+                {
+                    mozzarella k = 1;
+                    n = n + k;
+                }
+            }
+            enough;
+        dish 5:
+            n = 0;
+    }
+} until (n >= 5);
+
+// level 1: if > level 2: repeat > level 3: for > level 4: if-else chain
+taste (ready) {
+    stir {
+        slice (mozzarella k = 0; k < 2; k = k + 1) {
+            taste (k == 0) {
+                n = n + 1;
+            } otherwise taste (k == 1) {
+                n = n + 2;
+            } otherwise {
+                n = 0;
+            }
+        }
+    } until (n > 10);
+}
+
+// level 1: for > level 2: while > level 3: repeat > level 4: for
+slice (mozzarella a = 0; a < 2; a = a + 1) {
+    knead (n > 0) {
+        stir {
+            slice (i = 0; i < 1; i = i + 1) {
+                n = n - 1;
+            }
+        } until (n <= 0);
+    }
+}
+
+// level 1: switch > level 2: for > level 3: while > level 4: if
+menu (n) {
+    dish 1:
+        slice (i = 0; i < 2; i = i + 1) {
+            knead (j > 0) {
+                taste (j == 1) {
+                    enough;
+                }
+                j = j - 1;
+            }
+        }
+}

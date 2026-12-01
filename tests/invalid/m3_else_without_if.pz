@@ -1,0 +1,5 @@
+// M3 invalid: else (otherwise) with no if before it.
+mozzarella x = 1;
+otherwise {
+    x = 0;
+}

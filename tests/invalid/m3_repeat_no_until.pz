@@ -1,0 +1,6 @@
+// M3 invalid: repeat (stir) with no until part.
+mozzarella n = 3;
+stir {
+    n = n - 1;
+}
+n = 0;

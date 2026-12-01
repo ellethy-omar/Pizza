@@ -1,0 +1,4 @@
+// M3 invalid: break (enough) needs a semicolon.
+knead (hot) {
+    enough
+}

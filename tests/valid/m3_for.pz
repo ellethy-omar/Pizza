@@ -1,0 +1,26 @@
+// M3 valid: for (slice) with a declaration init and with an assignment init.
+
+mozzarella total = 0;
+mozzarella i;
+
+// init is a declaration (decl brings its own ';')
+slice (mozzarella j = 0; j < 8; j = j + 1) {
+    total = total + j;
+}
+
+// init is an assignment (for_init adds the ';')
+slice (i = 0; i < 8; i = i + 2) {
+    total = total - i;
+}
+
+// counting down, complex condition, body with declarations
+slice (i = 10; i > 0 && total != 0; i = i - 1) {
+    mozzarella half = i / 2;
+    total = total + half;
+    taste (total > 100) {
+        enough;
+    }
+}
+
+// empty body
+slice (mozzarella k = 0; k < 3; k = k + 1) { }

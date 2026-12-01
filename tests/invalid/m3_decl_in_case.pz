@@ -1,0 +1,7 @@
+// M3 invalid: a declaration inside a case needs braces.
+mozzarella size = 1;
+menu (size) {
+    dish 1:
+        mozzarella extra = 5;
+        size = extra;
+}

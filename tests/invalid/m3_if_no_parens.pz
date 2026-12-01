@@ -1,0 +1,5 @@
+// M3 invalid: the if condition needs parentheses.
+mozzarella x = 1;
+taste x > 0 {
+    x = 0;
+}

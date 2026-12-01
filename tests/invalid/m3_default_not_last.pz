@@ -1,0 +1,10 @@
+// M3 invalid: the default (houseSpecial) must come after every case.
+mozzarella size = 1;
+menu (size) {
+    dish 1:
+        size = 1;
+    houseSpecial:
+        size = 0;
+    dish 2:
+        size = 2;
+}
