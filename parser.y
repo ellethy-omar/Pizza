@@ -158,8 +158,8 @@ void yyerror(const char *msg);
     | for_stmt
     | switch_stmt
     | block
-    | KW_BREAK
-    | KW_CONTINUE
+    | KW_BREAK ';'
+    | KW_CONTINUE ';'
     | KW_RETURN ';'
     | KW_RETURN expr ';'
     ;
@@ -181,14 +181,21 @@ void yyerror(const char *msg);
     | declList decl
     ;
 
+
     if_stmt
-    : KW_IF ;
+    : KW_IF '(' expr ')' block                  // if (expr) {....}
+    | KW_IF '(' expr ')' block KW_ELSE block    // if (expr) {....} else {...}
+    | KW_IF '(' expr ')' block KW_ELSE if_stmt  // if (expr) {....} else if_statment (nesting)
+    ;
     while_stmt
-    : KW_WHILE ;
+    : KW_WHILE '(' expr ')' block;
+
     repeat_stmt
     : KW_REPEAT ;
+
     for_stmt
     : KW_FOR ;
+
     switch_stmt
     : KW_SWITCH ;
 
