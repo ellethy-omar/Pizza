@@ -208,8 +208,21 @@ void yyerror(const char *msg);
     repeat_stmt
     : KW_REPEAT block KW_UNTIL '(' expr ')' ';' ;
 
+    /*
+    for int i = 0 -> decl
+    for i = 0 -> assignment
+    i < 5 -> expression
+    i = i + 1 -> assignment
+    */
+
+    for_init
+    : assignment ';'
+    | decl
+    ;
+
     for_stmt
-    : KW_FOR ;
+    : KW_FOR '(' for_init expr ';' assignment ')' block
+    ;
 
     switch_stmt
     : KW_SWITCH ;
@@ -225,7 +238,7 @@ void yyerror(const char *msg);
     * ====================================================================== */
 
     func_def
-    : KW_VOID IDENT '(' ')' block
+    : KW_VOID IDENT '(' ';' ';' ')' block
     ;
 
     call
