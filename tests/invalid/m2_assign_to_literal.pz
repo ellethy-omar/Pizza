@@ -1,0 +1,2 @@
+// M2: the left side of '=' must be an lvalue, not a literal.
+5 = x;

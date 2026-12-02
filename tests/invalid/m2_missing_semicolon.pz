@@ -1,0 +1,3 @@
+// M2: declaration without ';'. Error reported on line 3 at the next token.
+mozzarella x = 1
+mozzarella y = 2;

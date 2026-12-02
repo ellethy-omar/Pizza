@@ -1,0 +1,11 @@
+// M2: every literal kind on the right of '='.
+mozzarella i = 0;
+mozzarella j = 2026;
+ranch f = 0.5;
+oven t = hot;
+oven u = cold;
+olive c = 'z';
+olive tab = '\t';
+olive quote = '\'';
+dough s = "say \"cheese\"\n";
+dough blank = "";

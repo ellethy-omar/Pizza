@@ -1,0 +1,2 @@
+// M2: void (empty) is for functions only; it is not a variable type.
+empty v;

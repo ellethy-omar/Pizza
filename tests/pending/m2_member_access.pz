@@ -1,0 +1,8 @@
+// M2 + M4: member access inside expressions and chained lvalues.
+// Fails with the M2-1 postfix stub; it needs M4's postfix rule
+// (postfix '.' IDENT and calls). Move to tests/valid/ when M4 is merged.
+y = p.x + 1;
+p.q.r = 1;
+mozzarella s = p.size * 2 - q.size;
+oven big = m.half() >= 10 && !cold;
+my.size = 5;
