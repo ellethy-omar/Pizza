@@ -1,0 +1,24 @@
+1:1	CHAR_LIT     'a'	= 97
+1:5	CHAR_LIT     'Z'	= 90
+1:9	CHAR_LIT     '0'	= 48
+1:13	CHAR_LIT     '9'	= 57
+1:17	CHAR_LIT     ' '	= 32
+1:21	CHAR_LIT     '_'	= 95
+1:25	CHAR_LIT     '@'	= 64
+1:29	CHAR_LIT     '#'	= 35
+1:33	CHAR_LIT     '"'	= 34
+1:37	CHAR_LIT     '/'	= 47
+1:41	CHAR_LIT     '*'	= 42
+2:1	CHAR_LIT     '\n'	= 10
+2:6	CHAR_LIT     '\t'	= 9
+2:11	CHAR_LIT     '\r'	= 13
+2:16	CHAR_LIT     '\0'	= 0
+2:21	CHAR_LIT     '\\'	= 92
+2:26	CHAR_LIT     '\''	= 39
+2:31	CHAR_LIT     '\"'	= 34
+3:1	CHAR_LIT     '	'	= 9
+4:1	CHAR_LIT     'a'	= 97
+4:4	CHAR_LIT     'b'	= 98
+4:8	CHAR_LIT     'x'	= 120
+4:11	IDENT        y
+EOF

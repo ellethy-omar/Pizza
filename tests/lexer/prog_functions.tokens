@@ -1,0 +1,71 @@
+1:1	KW_VOID      empty
+1:7	IDENT        greet
+1:12	'('          (
+1:13	KW_STRING    dough
+1:19	IDENT        name
+1:23	','          ,
+1:25	KW_CHAR      olive
+1:31	IDENT        initial
+1:38	')'          )
+1:40	'{'          {
+1:42	KW_RETURN    voila
+1:47	';'          ;
+1:49	'}'          }
+2:1	KW_FLOAT     ranch
+2:7	IDENT        area
+2:11	'('          (
+2:12	KW_FLOAT     ranch
+2:18	IDENT        r
+2:19	')'          )
+2:21	'{'          {
+2:23	KW_RETURN    voila
+2:29	FLOAT_LIT    3.14	= 3.14
+2:34	'*'          *
+2:36	IDENT        r
+2:38	'*'          *
+2:40	IDENT        r
+2:41	';'          ;
+2:43	'}'          }
+3:1	KW_BOOL      oven
+3:6	IDENT        isBig
+3:11	'('          (
+3:12	KW_INT       mozzarella
+3:23	IDENT        s
+3:24	')'          )
+3:26	'{'          {
+3:28	KW_RETURN    voila
+3:34	IDENT        s
+3:36	GE           >=
+3:39	INT_LIT      12	= 12
+3:41	';'          ;
+3:43	'}'          }
+4:1	KW_INT       mozzarella
+4:12	IDENT        main
+4:16	'('          (
+4:17	')'          )
+4:19	'{'          {
+5:5	KW_STRING    dough
+5:11	IDENT        msg
+5:15	'='          =
+5:17	STRING_LIT   "Hello, \"pizza\"\n"	= "Hello, \"pizza\"\n"
+5:37	';'          ;
+6:5	IDENT        deliver
+6:12	'('          (
+6:13	IDENT        area
+6:17	'('          (
+6:18	FLOAT_LIT    2.5	= 2.5
+6:21	')'          )
+6:22	','          ,
+6:24	IDENT        isBig
+6:29	'('          (
+6:30	INT_LIT      14	= 14
+6:32	')'          )
+6:33	','          ,
+6:35	CHAR_LIT     'Y'	= 89
+6:38	')'          )
+6:39	';'          ;
+7:5	KW_RETURN    voila
+7:11	INT_LIT      0	= 0
+7:12	';'          ;
+8:1	'}'          }
+EOF

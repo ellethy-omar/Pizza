@@ -1,0 +1,5 @@
+1:1	KW_STRING    dough
+1:7	IDENT        f
+1:9	'='          =
+Lexical error at line 1, column 11: unterminated string literal
+EOF

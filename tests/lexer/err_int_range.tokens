@@ -1,0 +1,11 @@
+Lexical error at line 1, column 1: integer literal out of range '9223372036854775808'
+1:21	IDENT        x
+2:1	'-'          -
+Lexical error at line 2, column 2: integer literal out of range '9223372036854775808'
+Lexical error at line 3, column 1: integer literal out of range '18446744073709551616'
+3:22	IDENT        y
+Lexical error at line 4, column 1: integer literal out of range '00000000000000000000009223372036854775808'
+Lexical error at line 5, column 1: integer literal out of range '123456789012345678901234567890'
+5:31	';'          ;
+5:33	IDENT        ok
+EOF

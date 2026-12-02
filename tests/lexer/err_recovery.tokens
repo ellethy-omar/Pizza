@@ -1,0 +1,37 @@
+1:1	KW_INT       mozzarella
+1:12	IDENT        a
+1:14	'='          =
+1:16	INT_LIT      1	= 1
+Lexical error at line 1, column 18: illegal character '@'
+1:20	INT_LIT      2	= 2
+1:21	';'          ;
+2:1	KW_INT       mozzarella
+2:12	IDENT        b
+2:14	'='          =
+Lexical error at line 2, column 16: invalid numeric literal '9z'
+2:18	';'          ;
+3:1	KW_STRING    dough
+3:7	IDENT        c
+3:9	'='          =
+Lexical error at line 3, column 11: unterminated string literal
+4:1	KW_CHAR      olive
+4:7	IDENT        d
+4:9	'='          =
+Lexical error at line 4, column 11: empty character literal
+4:13	';'          ;
+5:1	KW_FLOAT     ranch
+5:7	IDENT        e
+5:9	'='          =
+Lexical error at line 5, column 11: invalid numeric literal '1.5x'
+5:15	';'          ;
+6:1	KW_INT       mozzarella
+6:12	IDENT        f
+6:14	'='          =
+Lexical error at line 6, column 16: integer literal out of range '99999999999999999999'
+6:36	';'          ;
+7:1	KW_BOOL      oven
+7:6	IDENT        g
+7:8	'='          =
+7:10	BOOL_LIT     hot	= 1
+7:13	';'          ;
+EOF

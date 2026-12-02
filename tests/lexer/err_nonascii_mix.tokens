@@ -1,0 +1,21 @@
+1:1	IDENT        x
+Lexical error at line 1, column 2: non-ASCII characters are not allowed
+1:7	IDENT        y
+Lexical error at line 2, column 1: non-ASCII characters are not allowed
+2:5	IDENT        x
+2:7	IDENT        z
+3:1	KW_INT       mozzarella
+3:12	IDENT        caf
+Lexical error at line 3, column 15: non-ASCII characters are not allowed
+3:17	'='          =
+3:19	INT_LIT      1	= 1
+3:20	';'          ;
+4:1	KW_CHAR      olive
+4:7	IDENT        c
+4:9	'='          =
+Lexical error at line 4, column 11: character literal has more than one character
+4:14	';'          ;
+5:1	IDENT        a
+Lexical error at line 5, column 3: non-ASCII characters are not allowed
+5:5	IDENT        b
+EOF

@@ -1,0 +1,6 @@
+1:1	IDENT        a
+1:3	IDENT        b
+1:6	IDENT        c
+2:2	IDENT        d
+3:5	IDENT        e
+EOF

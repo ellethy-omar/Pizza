@@ -1,0 +1,15 @@
+1:1	IDENT        a
+3:10	IDENT        b
+4:4	IDENT        c
+4:18	IDENT        d
+7:1	IDENT        e
+11:9	IDENT        f
+12:1	STRING_LIT   "str"	= "str"
+12:7	IDENT        g
+12:9	CHAR_LIT     'c'	= 99
+12:13	IDENT        h
+12:15	FLOAT_LIT    12.5	= 12.5
+12:20	IDENT        i
+12:22	INT_LIT      123	= 123
+12:26	IDENT        j
+EOF

@@ -1,0 +1,18 @@
+/*/ still in comment */ a
+/* a /* b */ c */
+// /* not a block comment
+d
+/* // */ e
+/***/ f /****/ g /* * / ** */ h
+i/**/j
+k// trailing
+l/*
+*/m
+/* "not a string" 'x' @ $ */ n
+// "not a string" @ $ ' "
+"// not a comment" "/* nor this */"
+*/
+/* multi
+   line
+   comment */ o
+// last line, no newline after this comment

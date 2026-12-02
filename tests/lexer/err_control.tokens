@@ -1,0 +1,12 @@
+1:1	IDENT        a
+Lexical error at line 1, column 3: illegal character (byte 0x00)
+1:5	IDENT        b
+Lexical error at line 1, column 7: illegal character (byte 0x01)
+1:9	IDENT        c
+Lexical error at line 1, column 11: illegal character (byte 0x1B)
+1:13	IDENT        d
+Lexical error at line 1, column 15: illegal character (byte 0x7F)
+1:17	IDENT        e
+Lexical error at line 1, column 19: illegal character (byte 0x07)
+1:21	IDENT        f
+EOF

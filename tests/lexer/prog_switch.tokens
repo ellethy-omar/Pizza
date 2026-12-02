@@ -1,0 +1,28 @@
+1:1	KW_INT       mozzarella
+1:12	IDENT        choice
+1:19	'='          =
+1:21	INT_LIT      2	= 2
+1:22	';'          ;
+2:1	KW_SWITCH    menu
+2:6	'('          (
+2:7	IDENT        choice
+2:13	')'          )
+2:15	'{'          {
+3:5	KW_CASE      dish
+3:10	INT_LIT      1	= 1
+3:11	':'          :
+3:13	'{'          {
+3:15	KW_BREAK     enough
+3:21	';'          ;
+3:23	'}'          }
+4:5	KW_CASE      dish
+4:10	INT_LIT      2	= 2
+4:11	':'          :
+4:13	KW_CONTINUE  skip
+4:17	';'          ;
+5:5	KW_DEFAULT   houseSpecial
+5:17	':'          :
+5:19	KW_BREAK     enough
+5:25	';'          ;
+6:1	'}'          }
+EOF

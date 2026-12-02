@@ -1,0 +1,8 @@
+empty greet(dough name, olive initial) { voila; }
+ranch area(ranch r) { voila 3.14 * r * r; }
+oven isBig(mozzarella s) { voila s >= 12; }
+mozzarella main() {
+    dough msg = "Hello, \"pizza\"\n";
+    deliver(area(2.5), isBig(14), 'Y');
+    voila 0;
+}

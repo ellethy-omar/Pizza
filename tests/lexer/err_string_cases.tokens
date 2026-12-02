@@ -1,0 +1,31 @@
+1:1	KW_STRING    dough
+1:7	IDENT        a
+1:9	'='          =
+Lexical error at line 1, column 11: unterminated string literal
+2:1	KW_STRING    dough
+2:7	IDENT        b
+2:9	'='          =
+Lexical error at line 2, column 11: unterminated string literal
+3:1	KW_STRING    dough
+3:7	IDENT        c
+3:9	'='          =
+Lexical error at line 3, column 11: invalid escape sequence '\q'
+Lexical error at line 3, column 11: invalid escape sequence '\w'
+Lexical error at line 3, column 11: invalid escape sequence '\x'
+3:11	STRING_LIT   "bad \q \w \x ok"	= "bad \q \w \x ok"
+3:28	';'          ;
+4:1	KW_STRING    dough
+4:7	IDENT        d
+4:9	'='          =
+Lexical error at line 4, column 11: unterminated string literal
+5:1	KW_INT       mozzarella
+5:12	IDENT        after
+5:18	'='          =
+5:20	INT_LIT      1	= 1
+5:21	';'          ;
+6:1	KW_STRING    dough
+6:7	IDENT        e
+6:9	'='          =
+6:11	STRING_LIT   "ok"	= "ok"
+6:15	';'          ;
+EOF

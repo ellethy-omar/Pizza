@@ -1,0 +1,7 @@
+1:1	KW_INT       mozzarella
+1:12	IDENT        x
+1:14	'='          =
+1:16	INT_LIT      1	= 1
+1:17	';'          ;
+8:4	IDENT        last
+EOF

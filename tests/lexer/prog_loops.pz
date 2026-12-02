@@ -1,0 +1,4 @@
+secretSauce mozzarella N = 10;
+slice (mozzarella i = 0; i < N; i = i + 1) { taste (i % 2 == 0) { skip; } }
+knead (n >= 0 && !done) { n = n - 1; }
+stir { x = x * 2; } until (x > 100 || cold);

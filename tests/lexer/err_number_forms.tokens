@@ -1,0 +1,23 @@
+Lexical error at line 1, column 1: invalid numeric literal '0x1F'
+Lexical error at line 1, column 6: invalid numeric literal '0b101'
+Lexical error at line 1, column 12: invalid numeric literal '1_000'
+Lexical error at line 1, column 18: invalid numeric literal '1e5'
+Lexical error at line 1, column 22: invalid numeric literal '1E5'
+Lexical error at line 1, column 26: invalid numeric literal '1.5e3'
+Lexical error at line 1, column 32: invalid numeric literal '1.5e'
+1:36	'+'          +
+1:37	INT_LIT      3	= 3
+Lexical error at line 1, column 39: invalid numeric literal '1.5E'
+1:43	'-'          -
+1:44	INT_LIT      2	= 2
+Lexical error at line 2, column 1: invalid numeric literal '2nd'
+Lexical error at line 2, column 5: invalid numeric literal '3rd'
+Lexical error at line 2, column 9: invalid numeric literal '4th'
+Lexical error at line 2, column 13: invalid numeric literal '12abc'
+2:18	'.'          .
+2:19	INT_LIT      5	= 5
+Lexical error at line 2, column 21: invalid numeric literal '1.5_'
+Lexical error at line 2, column 26: invalid numeric literal '10.0f'
+Lexical error at line 2, column 32: invalid numeric literal '7L'
+2:35	IDENT        x
+EOF

@@ -1,0 +1,2 @@
+ok "\é" "café\n"
+"tab\	x" ok

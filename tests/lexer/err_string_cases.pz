@@ -1,0 +1,6 @@
+dough a = "never closed; x = 1;
+dough b = "escaped quote \";
+dough c = "bad \q \w \x ok";
+dough d = "trailing backslash \
+mozzarella after = 1;
+dough e = "ok";

@@ -5,3 +5,8 @@
 *.png binary
 # must keep CRLF: tests Windows line endings
 tests/lexer/crlf.pz -text
+# raw bytes / CR / BOM must survive checkout byte-for-byte
+tests/lexer/ws_only.pz -text
+tests/lexer/err_control.pz -text
+tests/lexer/err_bom.pz -text
+tests/lexer/err_escape_bytes.pz -text

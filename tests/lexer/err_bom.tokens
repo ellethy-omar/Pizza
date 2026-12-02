@@ -1,0 +1,7 @@
+Lexical error at line 1, column 1: non-ASCII characters are not allowed
+1:2	KW_INT       mozzarella
+1:13	IDENT        x
+1:15	'='          =
+1:17	INT_LIT      1	= 1
+1:18	';'          ;
+EOF

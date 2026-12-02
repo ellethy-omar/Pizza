@@ -1,0 +1,14 @@
+1:1	KW_STRING    dough
+1:7	IDENT        s
+1:9	'='          =
+1:11	STRING_LIT   "جبنة بيتزا"	= "جبنة بيتزا"
+1:23	';'          ;
+1:25	IDENT        x
+2:1	KW_STRING    dough
+2:7	IDENT        t
+2:9	'='          =
+2:11	STRING_LIT   "café"	= "café"
+2:17	';'          ;
+2:20	IDENT        y
+5:13	IDENT        z
+EOF

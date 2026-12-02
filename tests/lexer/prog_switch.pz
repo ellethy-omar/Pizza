@@ -1,0 +1,6 @@
+mozzarella choice = 2;
+menu (choice) {
+    dish 1: { enough; }
+    dish 2: skip;
+    houseSpecial: enough;
+}

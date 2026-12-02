@@ -1,0 +1,9 @@
+recipe Pizza {
+    mozzarella slices;
+    ranch price;
+    Pizza(mozzarella s, ranch p) { my.slices = s; my.price = p; }
+    ranch perSlice() { voila my.price / my.slices; }
+}
+Pizza p = bake Pizza(8, 12.50);
+p.slices = p.slices - 1;
+ranch c = p.perSlice();

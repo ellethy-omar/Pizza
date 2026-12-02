@@ -1,0 +1,21 @@
+1:25	IDENT        a
+2:14	IDENT        c
+2:16	'*'          *
+2:17	'/'          /
+4:1	IDENT        d
+5:10	IDENT        e
+6:7	IDENT        f
+6:16	IDENT        g
+6:31	IDENT        h
+7:1	IDENT        i
+7:6	IDENT        j
+8:1	IDENT        k
+9:1	IDENT        l
+10:3	IDENT        m
+11:30	IDENT        n
+13:1	STRING_LIT   "// not a comment"	= "// not a comment"
+13:20	STRING_LIT   "/* nor this */"	= "/* nor this */"
+14:1	'*'          *
+14:2	'/'          /
+17:15	IDENT        o
+EOF

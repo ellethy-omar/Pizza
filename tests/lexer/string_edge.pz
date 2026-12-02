@@ -1,0 +1,7 @@
+"" " " "a" "with spaces inside" "tab	inside"
+"\n" "\t" "\r" "\0" "\\" "\"" "\'"
+"all: \n\t\r\0\\\"\'"
+"'single' quotes" "a\\" "\\\\" "\"\""
+"x"y"z" "a""b"
+"// no comment" "/* no comment */" "@ $ # [ ]"
+"keywords: taste slice voila" "123 4.5"

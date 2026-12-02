@@ -1,0 +1,40 @@
+1:1	KW_CHAR      olive
+1:7	IDENT        a
+1:9	'='          =
+Lexical error at line 1, column 11: empty character literal
+1:13	';'          ;
+2:1	KW_CHAR      olive
+2:7	IDENT        b
+2:9	'='          =
+Lexical error at line 2, column 11: character literal has more than one character
+2:15	';'          ;
+3:1	KW_CHAR      olive
+3:7	IDENT        c
+3:9	'='          =
+Lexical error at line 3, column 11: unterminated character literal
+4:1	KW_CHAR      olive
+4:7	IDENT        d
+4:9	'='          =
+Lexical error at line 4, column 11: character literal has more than one character
+4:16	';'          ;
+5:1	KW_CHAR      olive
+5:7	IDENT        e
+5:9	'='          =
+Lexical error at line 5, column 11: unterminated character literal
+6:1	KW_CHAR      olive
+6:7	IDENT        f
+6:9	'='          =
+Lexical error at line 6, column 11: invalid escape sequence '\w'
+6:11	CHAR_LIT     '\w'	= 119
+6:15	';'          ;
+7:1	KW_CHAR      olive
+7:7	IDENT        g
+7:9	'='          =
+Lexical error at line 7, column 11: character literal has more than one character
+7:17	';'          ;
+8:1	KW_CHAR      olive
+8:7	IDENT        h
+8:9	'='          =
+Lexical error at line 8, column 11: character literal has more than one character
+8:15	';'          ;
+EOF

@@ -1,0 +1,26 @@
+Lexical error at line 1, column 1: illegal character '@'
+Lexical error at line 1, column 3: illegal character '#'
+Lexical error at line 1, column 5: illegal character '$'
+Lexical error at line 1, column 7: illegal character '^'
+Lexical error at line 1, column 9: illegal character '~'
+Lexical error at line 1, column 11: illegal character '`'
+Lexical error at line 1, column 13: illegal character '?'
+Lexical error at line 1, column 15: illegal character '['
+Lexical error at line 1, column 17: illegal character ']'
+Lexical error at line 1, column 19: illegal character '\'
+1:21	IDENT        x
+2:1	IDENT        a
+Lexical error at line 2, column 2: illegal character '?'
+2:3	IDENT        b
+2:4	':'          :
+2:5	IDENT        c
+3:1	IDENT        arr
+Lexical error at line 3, column 4: illegal character '['
+3:5	INT_LIT      0	= 0
+Lexical error at line 3, column 6: illegal character ']'
+4:1	IDENT        x
+Lexical error at line 4, column 3: illegal character '#'
+4:5	IDENT        y
+Lexical error at line 4, column 7: illegal character '@'
+4:9	IDENT        z
+EOF

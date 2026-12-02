@@ -1,0 +1,8 @@
+olive a = '';
+olive b = 'ab';
+olive c = '\';
+olive d = '\qa';
+olive e = 'a
+olive f = '\w';
+olive g = 'abc' ;
+olive h = 'ok';

@@ -1,15 +1,4 @@
-/*
- * lexer.l - Pizza language lexical analyzer (M1).
- *
- * Token NAMES come from the frozen contract (Phase1-Work-Division.md §4.2)
- * and are declared in parser.y. Only the source SPELLINGS below are
- * pizza words (PHASE1-TOKEN-PROPOSAL.md §1). To rename a keyword, change
- * its quoted string here; the parser never sees spellings, so nothing in
- * parser.y has to change.
- *
- * Semantic values handed to the parser never contain a pizza spelling:
- * BOOL_LIT carries 1/0, not "hot"/"cold".
- */
+// Pizza language lexical analyzer (M1).
 
 %{
 #include <stdio.h>
@@ -46,59 +35,147 @@ ALNUM   [A-Za-z0-9_]
 
  /* ---------- comments and whitespace ---------- */
 
-"//".*                  { /* single-line comment: ignored */ }
+"//".* { 
+    /* single-line comment: ignored */
+}
 
-"/*"                    { comment_line = yylloc.first_line;
-                          comment_col  = yylloc.first_column;
-                          BEGIN(COMMENT); }
-<COMMENT>"*/"           { BEGIN(INITIAL); }
-<COMMENT>[^*\n]+        { /* comment body */ }
-<COMMENT>"*"            { /* lone star inside comment */ }
-<COMMENT>\n             { /* newline inside comment */ }
-<COMMENT><<EOF>>        { lex_error(comment_line, comment_col,
-                                    "unterminated comment (opened at line %d)",
-                                    comment_line);
-                          BEGIN(INITIAL);
-                          yyterminate(); }
+"/*" { 
+    comment_line = yylloc.first_line;
+    comment_col  = yylloc.first_column;
+    BEGIN(COMMENT);
+}
 
-[ \t\r\f\v]+            { /* whitespace; \r makes CRLF files work */ }
-\n                      { /* newline */ }
+<COMMENT>"*/" { 
+    BEGIN(INITIAL);
+}
 
- /* ---------- reserved words (must precede IDENT) ---------- */
+<COMMENT>[^*\n]+ { 
+    /* comment body */
+}
 
-"mozzarella"            { return KW_INT; }
-"ranch"                 { return KW_FLOAT; }
-"oven"                  { return KW_BOOL; }
-"olive"                 { return KW_CHAR; }
-"dough"                 { return KW_STRING; }
-"empty"                 { return KW_VOID; }
-"secretSauce"           { return KW_CONST; }
+<COMMENT>"*" { 
+    /* lone star inside comment */
+}
 
-"taste"                 { return KW_IF; }
-"otherwise"             { return KW_ELSE; }
-"knead"                 { return KW_WHILE; }
-"stir"                  { return KW_REPEAT; }
-"until"                 { return KW_UNTIL; }
-"slice"                 { return KW_FOR; }
-"menu"                  { return KW_SWITCH; }
-"dish"                  { return KW_CASE; }
-"houseSpecial"          { return KW_DEFAULT; }
-"enough"                { return KW_BREAK; }
-"skip"                  { return KW_CONTINUE; }
-"voila"                { return KW_RETURN; }
+<COMMENT>\n  { 
+    /* newline inside comment */
+}
 
-"recipe"                { return KW_CLASS; }
-"bake"                  { return KW_NEW; }
-"my"                    { return KW_THIS; }
+<COMMENT><<EOF>> { 
+    lex_error(comment_line, comment_col, "unterminated comment (opened at line %d)", comment_line);
+    BEGIN(INITIAL);
+    yyterminate();
+}
 
-"hot"                   { yylval.ival = 1; return BOOL_LIT; }
-"cold"                  { yylval.ival = 0; return BOOL_LIT; }
+[ \t\r\f\v]+ { 
+    /* whitespace; \r makes CRLF files work */ }
+\n { 
+    /* newline */
+}
 
- /* ---------- numbers (unsigned; '-' belongs to the parser) ---------- */
+ /* reserved words (must precede IDENT)*/
 
-{DIGIT}+"."{DIGIT}+{ALPHA}{ALNUM}*  |
-{DIGIT}+{ALPHA}{ALNUM}*             { lex_error(yylloc.first_line, yylloc.first_column,
-                                                "invalid numeric literal '%s'", yytext); }
+"mozzarella" { 
+    return KW_INT; 
+}
+
+"ranch" { 
+    return KW_FLOAT;
+}
+
+"oven" { 
+    return KW_BOOL;
+}
+
+"olive" { 
+    return KW_CHAR;
+}
+"dough" { 
+    return KW_STRING;
+}
+
+"empty" { 
+    return KW_VOID;
+}
+
+"secretSauce" { 
+    return KW_CONST;
+}
+
+"taste" { 
+    return KW_IF;
+}
+
+"otherwise" { 
+    return KW_ELSE;
+}
+
+"knead" { 
+    return KW_WHILE;
+}
+
+"stir" { 
+    return KW_REPEAT;
+}
+
+"until" { 
+    return KW_UNTIL;
+}
+
+"slice" { 
+    return KW_FOR;
+}
+
+"menu" { 
+    return KW_SWITCH;
+}
+
+"dish" { 
+    return KW_CASE;
+}
+
+"houseSpecial" { 
+    return KW_DEFAULT;
+}
+
+"enough" { 
+    return KW_BREAK;
+}
+
+"skip" { 
+    return KW_CONTINUE;
+}
+
+"voila" { 
+    return KW_RETURN;
+}
+
+"recipe" { 
+    return KW_CLASS;
+}
+"bake" { 
+    return KW_NEW;
+}
+
+"my" { 
+    return KW_THIS;
+}
+
+"hot" { 
+    yylval.ival = 1; 
+    return BOOL_LIT; 
+}
+
+"cold" { 
+    yylval.ival = 0; 
+    return BOOL_LIT;
+}
+
+ /* numbers (unsigned; '-' belongs to the parser) */
+
+{DIGIT}+"."{DIGIT}+{ALPHA}{ALNUM}* | {DIGIT}+{ALPHA}{ALNUM}* { 
+    lex_error(yylloc.first_line, yylloc.first_column, "invalid numeric literal '%s'", yytext); 
+}
 
 {DIGIT}+"."{DIGIT}+     { yylval.fval = strtod(yytext, NULL);
                           return FLOAT_LIT; }
@@ -113,29 +190,38 @@ ALNUM   [A-Za-z0-9_]
                               return INT_LIT;
                           } }
 
- /* ---------- identifiers ---------- */
+ /*  identifiers */
 
-{ALPHA}{ALNUM}*         { yylval.sval = strdup(yytext); return IDENT; }
+{ALPHA}{ALNUM}* { 
+    yylval.sval = strdup(yytext); 
+    return IDENT;
+}
 
- /* ---------- string and character literals ---------- */
+ /* string and character literals */
 
-\"([^"\\\n]|\\.)*\"     { check_escapes(yytext + 1, (int)yyleng - 2,
-                                        yylloc.first_line, yylloc.first_column);
-                          yylval.sval = copy_inner(yytext, (int)yyleng);
-                          return STRING_LIT; }
-\"([^"\\\n]|\\.)*\\?    { lex_error(yylloc.first_line, yylloc.first_column,
-                                    "unterminated string literal"); }
+\"([^"\\\n]|\\.)*\" { 
+    check_escapes(yytext + 1, (int)yyleng - 2, yylloc.first_line, yylloc.first_column);
+    yylval.sval = copy_inner(yytext, (int)yyleng);
+    return STRING_LIT;
+}
 
-\'([^'\\\n]|\\.)*\'     { long long c;
-                          if (decode_char(yytext + 1, (int)yyleng - 2,
-                                          yylloc.first_line, yylloc.first_column, &c)) {
-                              yylval.ival = c;
-                              return CHAR_LIT;
-                          } }
-\'([^'\\\n]|\\.)*\\?    { lex_error(yylloc.first_line, yylloc.first_column,
-                                    "unterminated character literal"); }
+\"([^"\\\n]|\\.)*\\? { 
+    lex_error(yylloc.first_line, yylloc.first_column, "unterminated string literal"); 
+}
 
- /* ---------- operators and punctuation ---------- */
+\'([^'\\\n]|\\.)*\' { 
+    long long c;
+    if (decode_char(yytext + 1, (int)yyleng - 2, yylloc.first_line, yylloc.first_column, &c)) {
+        yylval.ival = c;
+        return CHAR_LIT;
+    } 
+}
+
+\'([^'\\\n]|\\.)*\\? { 
+    lex_error(yylloc.first_line, yylloc.first_column, "unterminated character literal"); 
+}
+
+ /*operators and punctuation */
 
 "=="                    { return EQ; }
 "!="                    { return NE; }
@@ -146,18 +232,19 @@ ALNUM   [A-Za-z0-9_]
 
 [-+*/%<>!=(){};,:.]     { return yytext[0]; }
 
- /* ---------- everything else is an error (always last) ---------- */
+ /* everything else is an error (always last) */
 
-[\x80-\xff]+            { lex_error(yylloc.first_line, yylloc.first_column,
-                                    "non-ASCII characters are not allowed"); }
+[\x80-\xff]+ { 
+    lex_error(yylloc.first_line, yylloc.first_column, "non-ASCII characters are not allowed"); 
+}
 
-.                       { unsigned char ch = (unsigned char)yytext[0];
-                          if (ch >= 32 && ch < 127)
-                              lex_error(yylloc.first_line, yylloc.first_column,
-                                        "illegal character '%c'", ch);
-                          else
-                              lex_error(yylloc.first_line, yylloc.first_column,
-                                        "illegal character (byte 0x%02X)", ch); }
+. { 
+    unsigned char ch = (unsigned char)yytext[0];
+    if (ch >= 32 && ch < 127)
+        lex_error(yylloc.first_line, yylloc.first_column, "illegal character '%c'", ch);
+    else
+        lex_error(yylloc.first_line, yylloc.first_column, "illegal character (byte 0x%02X)", ch); 
+}
 
 %%
 
@@ -176,6 +263,7 @@ static void update_location(const char *text, int len)
             cur_col++;
         }
     }
+
     yylloc.last_line   = cur_line;
     yylloc.last_column = cur_col - 1;
 }
@@ -209,6 +297,18 @@ static char escape_value(char c)
     }
 }
 
+/* Prints the bad escape readably: a non-printable or non-ASCII byte after
+ * the backslash is shown as hex, so the message never carries a broken
+ * UTF-8 fragment or a control character. */
+static void bad_escape(int line, int col, char c)
+{
+    unsigned char u = (unsigned char)c;
+    if (u >= 32 && u < 127)
+        lex_error(line, col, "invalid escape sequence '\\%c'", u);
+    else
+        lex_error(line, col, "invalid escape sequence ('\\' followed by byte 0x%02X)", u);
+}
+
 /* Reports every invalid escape in s[0..len). Returns the number found. */
 static int check_escapes(const char *s, int len, int line, int col)
 {
@@ -216,7 +316,7 @@ static int check_escapes(const char *s, int len, int line, int col)
     for (int i = 0; i < len; i++) {
         if (s[i] == '\\' && i + 1 < len) {
             if (!is_valid_escape(s[i + 1])) {
-                lex_error(line, col, "invalid escape sequence '\\%c'", s[i + 1]);
+                bad_escape(line, col, s[i + 1]);
                 bad++;
             }
             i++;
@@ -237,7 +337,7 @@ static int decode_char(const char *s, int len, int line, int col, long long *out
     }
     if (s[0] == '\\' && len == 2) {
         if (!is_valid_escape(s[1]))
-            lex_error(line, col, "invalid escape sequence '\\%c'", s[1]);
+            bad_escape(line, col, s[1]);
         *out = (unsigned char)escape_value(s[1]);
         return 1;
     }
@@ -254,7 +354,11 @@ static int decode_char(const char *s, int len, int line, int col, long long *out
 static char *copy_inner(const char *text, int len)
 {
     char *s = malloc((size_t)len - 1);
-    if (!s) { perror("malloc"); exit(2); }
+    if (!s) { 
+        perror("malloc"); 
+        exit(2);
+    }
+
     memcpy(s, text + 1, (size_t)len - 2);
     s[len - 2] = '\0';
     return s;
