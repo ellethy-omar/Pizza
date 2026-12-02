@@ -1,0 +1,33 @@
+recipe Counter {
+    mozzarella count;
+
+    empty reset() {
+        my.count = 0;
+    }
+
+    empty add(mozzarella n) {
+        my.count = my.count + n;
+    }
+
+    mozzarella get() {
+        voila my.count;
+    }
+
+    mozzarella addAndGet(mozzarella n) {
+        my.add(n);
+        voila my.get();
+    }
+
+    Counter copy() {
+        Counter c = bake Counter();
+        c.count = my.count;
+        voila c;
+    }
+}
+
+Counter c = bake Counter();
+c.reset();
+c.add(5);
+mozzarella now = c.get();
+now = c.addAndGet(3) + c.get() * 2;
+c.copy().add(1);

@@ -1,0 +1,31 @@
+mozzarella add(mozzarella a, mozzarella b) {
+    voila a + b;
+}
+
+ranch average(ranch total, mozzarella count) { voila total / count; }
+oven isBig(mozzarella size) { voila size > 30; }
+olive grade(mozzarella score) { voila 'A'; }
+dough greeting(dough name) { voila name; }
+
+empty greet() {
+    deliver("Ciao!");
+    voila;
+}
+empty ring(empty) { }
+
+mozzarella factorial(mozzarella n) {
+    mozzarella result = 1;
+    taste (n <= 1) {
+        voila 1;
+    }
+    result = n * factorial(n - 1);
+    voila result;
+}
+
+greet();
+mozzarella total = add(3, 4);
+total = add(add(1, 2), factorial(5)) * 2 - add(total, -1);
+oven big = isBig(add(total, 10)) && !isBig(0);
+deliver(greeting("Luigi"), average(10.5, total));
+
+mozzarella square(mozzarella x) { voila x * x; }

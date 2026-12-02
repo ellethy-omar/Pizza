@@ -1,0 +1,2 @@
+recipe Point { }
+Point p = bake Point;

@@ -1,0 +1,53 @@
+recipe Point {
+    mozzarella x;
+    mozzarella y;
+    Point(mozzarella a, mozzarella b) { my.x = a; my.y = b; }
+    mozzarella sum() { voila my.x + my.y; }
+}
+
+Point p = bake Point(1, 2);
+p.x = 5;
+mozzarella s = p.sum();
+
+recipe Pizza {
+    dough name;
+    mozzarella slices;
+    ranch price;
+
+    Pizza(dough n, mozzarella sl, ranch pr) {
+        my.name = n;
+        my.slices = sl;
+        my.price = pr;
+    }
+
+    ranch pricePerSlice() { voila my.price / my.slices; }
+
+    oven isCheap() { voila my.pricePerSlice() < 1.5; }
+}
+
+recipe Order {
+    Pizza pizza;
+    mozzarella count;
+
+    Order(Pizza pz, mozzarella c) { my.pizza = pz; my.count = c; }
+
+    ranch total() { voila my.pizza.price * my.count; }
+}
+
+ranch applyDiscount(ranch amount, mozzarella percent) {
+    voila amount - amount * percent / 100;
+}
+
+Pizza margherita = bake Pizza("Margherita", 8, 10.0);
+Order order = bake Order(margherita, 3);
+ranch bill = order.total();
+
+slice (mozzarella i = 0; i < order.count; i = i + 1) {
+    taste (order.pizza.isCheap()) {
+        bill = applyDiscount(bill, 5);
+    } otherwise {
+        bill = bill + 1.0;
+    }
+}
+
+deliver(order.pizza.name, bill);

@@ -281,28 +281,69 @@ void yyerror(const char *msg);
     * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
     * func_def params_opt params param call args_opt args postfix
     * class_def members_opt member ctor_def
-    *
-    * STUBS written by M2-1 so the file builds. M4 replaces them.
-    * '(' expr ')' is included early so M2 can test parenthesized expressions;
-    * it belongs in the final postfix anyway (Phase1-Work-Division.md §6.2).
     * ====================================================================== */
 
     func_def
-    : KW_VOID IDENT '(' ';' ';' ')' block
+    : type IDENT '(' params_opt ')' block
+    | KW_VOID IDENT '(' params_opt ')' block
+    ;
+
+    params_opt
+    : %empty
+    | KW_VOID
+    | params
+    ;
+
+    params
+    : param
+    | params ',' param
+    ;
+
+    param
+    : type IDENT
     ;
 
     call
-    : IDENT '(' ')'
+    : IDENT '(' args_opt ')'
+    | postfix '.' IDENT '(' args_opt ')'
+    ;
+
+    args_opt
+    : %empty
+    | args
+    ;
+
+    args
+    : expr
+    | args ',' expr
     ;
 
     postfix
     : IDENT
+    | KW_THIS
     | call
+    | postfix '.' IDENT
+    | KW_NEW IDENT '(' args_opt ')'
     | '(' expr ')'
     ;
 
     class_def
-    : KW_CLASS
+    : KW_CLASS IDENT '{' members_opt '}'
+    ;
+
+    members_opt
+    : %empty
+    | members_opt member
+    ;
+
+    member
+    : decl
+    | func_def
+    | ctor_def
+    ;
+
+    ctor_def
+    : IDENT '(' params_opt ')' block
     ;
 
 %%
