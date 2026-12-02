@@ -1,4 +1,4 @@
-// Pizza language lexical analyzer (M1).
+/* Pizza language lexical analyzer (M1). */
 
 %{
 #include <stdio.h>
@@ -173,7 +173,7 @@ ALNUM   [A-Za-z0-9_]
 
  /* numbers (unsigned; '-' belongs to the parser) */
 
-{DIGIT}+"."{DIGIT}+{ALPHA}{ALNUM}* | {DIGIT}+{ALPHA}{ALNUM}* { 
+{DIGIT}+"."{DIGIT}+{ALPHA}{ALNUM}*|{DIGIT}+{ALPHA}{ALNUM}* { 
     lex_error(yylloc.first_line, yylloc.first_column, "invalid numeric literal '%s'", yytext); 
 }
 
