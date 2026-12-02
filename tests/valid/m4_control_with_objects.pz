@@ -1,0 +1,45 @@
+recipe Oven {
+    mozzarella temp;
+
+    Oven(mozzarella t) { my.temp = t; }
+
+    oven ready() { voila my.temp >= 250; }
+
+    empty heat(mozzarella steps) {
+        mozzarella i;
+        slice (i = 0; i < steps; i = i + 1) {
+            my.temp = my.temp + 10;
+            taste (my.ready()) {
+                enough;
+            }
+        }
+    }
+
+    dough level() {
+        menu (my.temp / 100) {
+            dish 0: voila "cold";
+            dish 1: voila "warm";
+            dish 2: voila "hot";
+            houseSpecial: voila "burning";
+        }
+    }
+}
+
+empty bakeAll(Oven o, mozzarella n) {
+    knead (!o.ready()) {
+        o.heat(n);
+    }
+    stir {
+        o.temp = o.temp - 5;
+    } until (o.temp < 300);
+}
+
+Oven o = bake Oven(20);
+bakeAll(o, 3);
+taste (o.ready() && o.level() == "hot") {
+    o.temp = 0;
+} otherwise taste (o.temp > 100) {
+    o.heat(1);
+} otherwise {
+    bakeAll(bake Oven(o.temp), 1);
+}

@@ -1,0 +1,31 @@
+recipe Point {
+    mozzarella x;
+    mozzarella y;
+
+    Point(mozzarella a, mozzarella b) {
+        my.x = a;
+        my.y = b;
+    }
+
+    Point() {
+        my.x = 0;
+        my.y = 0;
+    }
+
+    mozzarella sum() { voila my.x + my.y; }
+}
+
+recipe Pizza {
+    dough name;
+    mozzarella slices() { voila 8; }
+    Pizza(dough n) { my.name = n; }
+    Point center;
+}
+
+Point origin = bake Point();
+Point p = bake Point(1, 2);
+Point q = bake Point(p.x + 1, origin.sum() * 2);
+Pizza m = bake Pizza("Margherita");
+
+mozzarella dist(Point a, Point b) { voila a.x - b.x + a.y - b.y; }
+mozzarella d = dist(bake Point(3, 4), p);

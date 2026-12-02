@@ -1,0 +1,24 @@
+recipe Box {
+    mozzarella width;
+    mozzarella height;
+}
+
+recipe Nothing { }
+
+recipe Order {
+    dough customer;
+    ranch price = 9.5;
+    oven paid = cold;
+    olive size = 'L';
+    secretSauce mozzarella MAX_SLICES = 8;
+}
+
+recipe Delivery {
+    Order order;
+    Box box;
+}
+
+Box b;
+Order o = bake Order();
+Delivery d = bake Delivery();
+b = bake Box();

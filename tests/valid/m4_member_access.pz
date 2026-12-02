@@ -1,0 +1,28 @@
+recipe Topping {
+    dough name;
+    ranch grams;
+    ranch weight() { voila my.grams; }
+}
+
+recipe Pizza {
+    Topping top;
+    mozzarella size;
+    Pizza(mozzarella s) { my.size = s; my.top = bake Topping(); }
+    Topping getTop() { voila my.top; }
+    Pizza bigger() { voila bake Pizza(my.size + 2); }
+}
+
+Pizza p = bake Pizza(30);
+
+p.size = 40;
+p.top.name = "basil";
+p.top.grams = 2.5;
+p.getTop().grams = 3.0;
+
+mozzarella s = p.size * 2;
+ranch g = p.top.grams + p.getTop().weight();
+
+s = p.bigger().bigger().size;
+g = p.bigger().getTop().weight();
+s = (bake Pizza(12)).size;
+s = (p).size + -p.size;

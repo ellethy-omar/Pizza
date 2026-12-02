@@ -1,0 +1,4 @@
+recipe Point {
+    mozzarella x;
+    x = 1;
+}
