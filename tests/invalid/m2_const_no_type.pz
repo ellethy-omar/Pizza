@@ -1,0 +1,2 @@
+// M2: a constant needs a type. SIZE is read as a class type, then '=' is unexpected.
+secretSauce SIZE = 30;

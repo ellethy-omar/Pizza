@@ -1,0 +1,3 @@
+// M2: a constant must have an initializer. Error on line 3 (expecting '=').
+mozzarella ok = 1;
+secretSauce mozzarella SIZE;

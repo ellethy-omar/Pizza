@@ -1,0 +1,10 @@
+// M2: assignment statements (lvalue '=' expr ';').
+x = 5;
+x = x + 1;
+total = price * count - discount;
+flag = !flag;
+name = "margherita";
+
+// member assignment: lvalue : postfix '.' IDENT
+p.x = 5;
+p.size = p_size * 2;

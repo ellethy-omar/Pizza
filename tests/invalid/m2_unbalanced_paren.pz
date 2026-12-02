@@ -1,0 +1,2 @@
+// M2: '(' never closed.
+x = (a + b * c;

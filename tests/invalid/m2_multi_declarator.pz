@@ -1,0 +1,2 @@
+// M2: one variable per declaration; comma lists are not part of the language.
+mozzarella x, y;

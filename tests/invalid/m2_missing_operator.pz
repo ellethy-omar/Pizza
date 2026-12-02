@@ -1,0 +1,2 @@
+// M2: two operands with no operator between them.
+x = a b;

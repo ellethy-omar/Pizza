@@ -1,0 +1,2 @@
+// M2: assignment is a statement, not an expression, so it cannot be chained.
+a = b = c;

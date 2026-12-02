@@ -1,0 +1,10 @@
+// M2: relational, equality, logical operators and '!'.
+oven p = a < b;
+oven q = a <= b && c >= d;
+oven r = a > b || a == b || a != b;
+oven s = !p;
+oven t = !!q && !(r || s);
+oven u = a + 1 < b * 2 && c - d >= 0 || !hot;
+
+// "Done when" example from the work division (x = a < b && !(c == d);)
+x = a < b && !(c == d);

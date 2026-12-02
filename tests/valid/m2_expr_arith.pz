@@ -1,0 +1,8 @@
+// M2: arithmetic, unary minus and parentheses.
+mozzarella a = 1 + 2 * 3 - 4 / 2 % 3;
+mozzarella b = (1 + 2) * (3 - 4);
+mozzarella c = -a;
+mozzarella d = - -a;
+mozzarella e = -(a + b) * -c;
+ranch g = ((a + (b - c)) / 2.0) * 1.5;
+x = a * b + c * d - e % 2;

@@ -1,0 +1,9 @@
+// M2: constants (secretSauce) always carry an initializer, of any type.
+secretSauce mozzarella SIZE = 30;
+secretSauce ranch PI = 3.14;
+secretSauce oven OPEN = cold;
+secretSauce olive NEWLINE = '\n';
+secretSauce dough SHOP = "Pizza Place";
+
+// "Done when" example from the work division (const float k = -(a + b) * 2.5 / c;)
+secretSauce ranch k = -(a + b) * 2.5 / c;

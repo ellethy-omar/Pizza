@@ -1,0 +1,12 @@
+// M2: every primitive type, without and with an initializer.
+mozzarella count;
+ranch price;
+oven ready;
+olive letter;
+dough name;
+
+mozzarella slices = 8;
+ranch weight = 1.25;
+oven hungry = hot;
+olive grade = 'A';
+dough topping = "basil";
