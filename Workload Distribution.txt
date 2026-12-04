@@ -1,0 +1,17 @@
+Pizza Language Phase 1 Workload Distribution
+
+Omar Gamal 1220017 - Lexer and tooling 
+  lexer.l (keywords, identifiers, literals, operators, comments, lexical errors),
+  token list in parser.y, main.c, Makefile, test runner, lexer tests, token docs.
+
+AbdelRahman Mohamed 1220127 - Parser core
+  parser.y sections A and B: program, types, declarations, constants,
+  expressions and precedence, assignment, syntax error messages, tests, docs.
+
+Seif Eldin Mohamed 1220325 - Control flow and blocks
+  parser.y section C: blocks and nested scopes, if-else, while, repeat-until,
+  for, switch, break/continue/return, tests, docs.
+
+Hazem Yasser 1220007 - Functions, classes and objects
+  parser.y section D: functions, parameters, calls, classes, attributes,
+  methods, constructors, object creation (bake), member access (.), tests, docs.

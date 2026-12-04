@@ -4,3 +4,4 @@ parser.output
 lex.yy.c
 pizza
 pizza.exe
+*.zip
