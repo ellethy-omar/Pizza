@@ -7,9 +7,9 @@ There are 12 parts. Do them in order: each one uses what the previous one built.
 ## Progress
 
 - [x] Part 0: Groundwork
-- [ ] Part 1: Design `symtab.h` (push early, others wait on it)
-- [ ] Part 2: Core of `symtab.c`, scopes and lookup
-- [ ] Part 3: Class support and printing (module complete)
+- [x] Part 1: Design `symtab.h` (push early, others wait on it). Note: the message to M1, M2 and M4 is still to be sent
+- [x] Part 2: Core of `symtab.c`, scopes and lookup
+- [x] Part 3: Class support and printing (module complete; `tests/unit/test_symtab.c` passes 44/44)
 - [ ] Part 4: Block scopes in `parser.y`
 - [ ] Part 5: Jumps in one pass, first construct `while`
 - [ ] Part 6: `if`, if-else, else-if
