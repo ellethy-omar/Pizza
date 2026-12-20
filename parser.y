@@ -11,11 +11,16 @@
  * ====================================================================== */
 
 %{
+// Plain C, copied unchanged to the top of the generated C file. Includes, prototypes.
+
 #include <stdio.h>
 #include <stdlib.h>
+#include "symtab.h"
+#include "quad_tmp.h"
 
 int  yylex(void);
 void yyerror(const char *msg);
+
 %}
 
 %locations
@@ -37,9 +42,17 @@ void yyerror(const char *msg);
 %token <ival> INT_LIT CHAR_LIT BOOL_LIT
 %token <fval> FLOAT_LIT
 
+%type <ival> block_open
+%type <sval> start_while
+%type <sval> start_if
+%type <sval> if_then
+
+
 /* Multi-character operators. Single characters are returned as themselves:
  *   + - * / % < > ! = ( ) { } ; , : .                                     */
 %token EQ NE LE GE AND OR
+
+
 
 /* ======================== END OF SECTION 0 (M1) ======================== */
 
@@ -59,6 +72,8 @@ void yyerror(const char *msg);
 %precedence UMINUS '!'
 
 %start program
+
+// RULES BEGIN HERE
 
 %%
 
@@ -164,11 +179,45 @@ void yyerror(const char *msg);
     | KW_RETURN expr ';'
     ;
 
+    // 1 = "I opened a scope", 0 = "I skipped".
+
+    block_open
+    : '{' {
+    if (in_function_body) {
+    in_function_body = false;
+    $$ = 0;
+    } else {
+    scope_enter(SC_BLOCK, NULL);
+    $$ = 1;
+    }
+    }
+    ;
+
     block
-    : '{''}' // empty block
-    | '{' statementList '}' // StatementList
-    | '{' declList '}' // declare List
-    | '{' declList statementList '}' // declares before statements
+    : block_open '}' // empty bloc
+        {
+    if ($1 == 1) {
+    scope_exit();
+    }
+    }
+    | block_open statementList '}' // StatementList
+        {
+    if ($1 == 1) {
+    scope_exit();
+    }
+    }
+    | block_open declList '}' // declare List
+        {
+    if ($1 == 1) {
+    scope_exit();
+    }
+    }
+    | block_open declList statementList '}' // declares before statements
+        {
+    if ($1 == 1) {
+    scope_exit();
+    }
+    }
     ;
 
     statementList
@@ -181,15 +230,69 @@ void yyerror(const char *msg);
     | declList decl
     ;
 
+    start_if
+    : KW_IF '(' expr ')'
+        {
+    char* label = new_label();
+    quad_emit("JZ", "C", NULL, label);
+    $$ = label;
+    }
+    ;
+
+    if_then
+    : start_if block
+        {
+    char* label = new_label();
+    quad_emit("JMP", NULL, NULL, label);
+    $<sval>$ = label;
+    quad_emit("LABEL", NULL, NULL, $1);
+    }
+    ;
 
     if_stmt
-    : KW_IF '(' expr ')' block // if (expr) {....}
-    | KW_IF '(' expr ')' block KW_ELSE block // if (expr) {....} else {...}
-    | KW_IF '(' expr ')' block KW_ELSE if_stmt // if (expr) {....} else if_statment (nesting)
+    // if (expr) {....}
+    : start_if block
+        {
+    quad_emit("LABEL", NULL, NULL, $1);
+    }
+    // if (expr) {....} else {...}
+    | if_then
+    KW_ELSE block
+        {
+    quad_emit("LABEL", NULL, NULL, $1);
+
+    }
+    // if (expr) {....} else if_statment (nesting)
+    | if_then
+    KW_ELSE
+    if_stmt
+        {
+    quad_emit("LABEL", NULL, NULL, $1);
+
+    }
+    ;
+
+    start_while
+    : %empty {
+    char* label = new_label();
+    quad_emit("LABEL", NULL, NULL, label);
+    $$ = label;
+    }
     ;
 
     while_stmt
-    : KW_WHILE '(' expr ')' block;
+    : KW_WHILE start_while '(' expr ')'
+        {
+    char* label = new_label();
+    quad_emit("JZ", "T1", NULL, label);
+    $<sval>$ = label;
+    }
+    block
+        {
+    quad_emit("JMP", NULL, NULL, $2);
+    quad_emit("LABEL", NULL, NULL, $<sval>6);
+    }
+    ;
 
     // for nested while
     /*
@@ -348,8 +451,8 @@ void yyerror(const char *msg);
 
 %%
 
-void yyerror(const char *msg)
-{
+    void yyerror(const char *msg)
+        {
     fprintf(stderr, "Syntax error at line %d, column %d: %s\n",
-            yylloc.first_line, yylloc.first_column, msg);
-}
+    yylloc.first_line, yylloc.first_column, msg);
+    }

@@ -5,6 +5,7 @@
 #include "types_tmp.h" /* Type; becomes "types.h" when M2 pushes the real one */
 #include <stdio.h>
 
+
 typedef struct Symbol Symbol;
 typedef struct Scope Scope;
 
