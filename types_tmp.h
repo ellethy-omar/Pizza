@@ -23,4 +23,31 @@ typedef struct
     const char *cls;  /* class name, set only when kind == T_CLASS */
 } Type;
 
+/* TEMPORARY stand-in for M2's type_name (same signature as the plan's 6.2).
+ * "static inline" so every .c file that includes this header gets its own
+ * copy and the linker never sees two definitions. Deleted with this file. */
+static inline const char *type_name(Type t)
+{
+    switch (t.kind)
+    {
+    case T_INT:
+        return "int";
+    case T_FLOAT:
+        return "float";
+    case T_BOOL:
+        return "bool";
+    case T_CHAR:
+        return "char";
+    case T_STRING:
+        return "string";
+    case T_VOID:
+        return "void";
+    case T_CLASS:
+        return t.cls ? t.cls : "class"; /* show the class name, e.g. Point */
+    case T_ERROR:
+        return "error";
+    }
+    return "?";
+}
+
 #endif /* TYPES_TMP_H */

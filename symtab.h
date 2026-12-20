@@ -56,12 +56,13 @@ struct Scope
     char *owner;          /* whose scope it is, e.g. main, Point */
     Scope *parent;        /* the scope that contains this one (NULL for global) */
     Symbol *first_symbol; /* start of this scope's pile of cards */
+    Symbol *last_symbol;  /* end of this scope's pile of cards */
     Scope *next;          /* next scope in the list of ALL scopes, for printing */
 };
 
 // tools that will be used by parser action functions to list inside the table
 
-void scope_enter(ScopeKind k, const char *owner);                  /* Creates a new scope inside the current one and makes it the current scope.*/
+Scope *scope_enter(ScopeKind k, const char *owner);                /* Opens a new scope inside the current one, makes it current, and RETURNS it (M4: store it in a class symbol's members; others may ignore it) */
 void scope_exit(void);                                             /* reports unused variables */
 Symbol *sym_insert(const char *name, SymKind k, Type t, int line); /* NULL = duplicate */
 Symbol *sym_lookup(const char *name);                              /* innermost to global */
@@ -77,6 +78,6 @@ my block rule    : sees flag = 1 → skips scope_enter, sets flag = 0
 M4's func_def    : at the end, closes the FUNCTION scope
 */
 
-extern int in_function_body;
+extern bool in_function_body;
 
 #endif /* SYMTAB_H */
