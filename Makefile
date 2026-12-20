@@ -26,8 +26,8 @@ parser.tab.h: parser.tab.c
 lex.yy.c: lexer.l parser.tab.h
 	$(FLEX) -o lex.yy.c lexer.l
 
-$(TARGET): parser.tab.c parser.tab.h lex.yy.c main.c
-	$(CC) $(CFLAGS) -o $@ parser.tab.c lex.yy.c main.c
+$(TARGET): parser.tab.c parser.tab.h lex.yy.c main.c symtab.c quad_tmp.c
+	$(CC) $(CFLAGS) -o $@ parser.tab.c lex.yy.c main.c symtab.c quad_tmp.c
 
 test: $(TARGET)
 	bash tests/run_tests.sh ./$(TARGET)

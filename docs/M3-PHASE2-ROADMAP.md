@@ -10,9 +10,9 @@ There are 12 parts. Do them in order: each one uses what the previous one built.
 - [x] Part 1: Design `symtab.h` (push early, others wait on it). Note: the message to M1, M2 and M4 is still to be sent
 - [x] Part 2: Core of `symtab.c`, scopes and lookup
 - [x] Part 3: Class support and printing (module complete; `tests/unit/test_symtab.c` passes 44/44)
-- [ ] Part 4: Block scopes in `parser.y`
-- [ ] Part 5: Jumps in one pass, first construct `while`
-- [ ] Part 6: `if`, if-else, else-if
+- [x] Part 4: Block scopes in `parser.y` (0 conflicts; scopes not yet checked in a real run because nothing inserts symbols until M2's `decl` lands)
+- [~] Part 5: Jumps in one pass, first construct `while`. Code done (`start_while`, `JZ` mid-rule action, `JMP`/`LABEL` end action), 0 conflicts, 113 tests pass. **Still open:** check the quads against the plan's layout once M2's real `quad` module and `expr` values exist (`JZ` uses the placeholder `"T1"`; stand-in files `quad_tmp.h/.c` and a `Makefile` entry)
+- [~] Part 6: `if`, if-else, else-if. Code done (`start_if`, `if_then`), 0 conflicts, 113 tests pass. **Still open:** same as Part 5: check the quads once M2's real `quad` module and `expr` values exist (`JZ` uses the placeholder `"C"`)
 - [ ] Part 7: `repeat-until`
 - [ ] Part 8: `for`
 - [ ] Part 9: Break and continue
