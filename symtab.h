@@ -2,7 +2,7 @@
 #define SYMTAB_H
 
 #include <stdbool.h>   /* gives us bool, true, false */
-#include "types_tmp.h" /* Type; becomes "types.h" when M2 pushes the real one */
+#include "types.h" /* Type (M2) */
 #include <stdio.h>
 
 

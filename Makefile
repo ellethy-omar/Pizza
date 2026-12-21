@@ -19,12 +19,12 @@ TARGET = pizza
 # Any grammar conflict fails the build (project rule: 0 conflicts, no %expect).
 BISONFLAGS = -Werror=conflicts-sr -Werror=conflicts-rr
 
-# Hand-written modules. quad_tmp.c is M3's stand-in until M2's quad.c lands.
-MODULES = main.c symtab.c quad_tmp.c diag.c tokens.c
-HEADERS = symtab.h types_tmp.h quad_tmp.h diag.h tokens.h
+# Hand-written modules.
+MODULES = main.c symtab.c types.c quad.c diag.c tokens.c
+HEADERS = symtab.h types.h quad.h diag.h tokens.h
 
 GENERATED = parser.tab.c parser.tab.h parser.output lex.yy.c
-UNIT_BINS = tests/unit/test_diag tests/unit/test_symtab
+UNIT_BINS = tests/unit/test_diag tests/unit/test_symtab tests/unit/test_types tests/unit/test_quad
 
 all: $(TARGET)
 
@@ -42,8 +42,14 @@ $(TARGET): parser.tab.c parser.tab.h lex.yy.c $(MODULES) $(HEADERS)
 tests/unit/test_diag: tests/unit/test_diag.c diag.c diag.h
 	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_diag.c diag.c
 
-tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types_tmp.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c
+tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c
+
+tests/unit/test_types: tests/unit/test_types.c types.c types.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_types.c types.c
+
+tests/unit/test_quad: tests/unit/test_quad.c quad.c quad.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_quad.c quad.c
 
 unit: $(UNIT_BINS)
 	@for t in $(UNIT_BINS); do echo "== $$t"; ./$$t || exit 1; done
