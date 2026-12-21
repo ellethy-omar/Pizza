@@ -55,14 +55,16 @@ typedef struct
 {
     Type type;           /* the expression's type (T_ERROR after an error) */
     char *place;         /* where the value is: a temp "t3", a name "x",
-                            or a literal "5", "2.5", "'a'", "\"hi\"", "true" */
+                            or a literal "5", "2.5", "'a'", "\"hi\"", "true".
+                            Always a heap string (never a string literal),
+                            so it may be kept or freed by whoever owns it. */
     struct Symbol *sym;  /* the variable or constant when the expression is a
                             plain name, so assignment and use-before-init
                             checks can reach it; NULL otherwise */
 } ExprAttr;
 
-ExprAttr expr_attr(Type t, char *place); /* sym = NULL */
-ExprAttr expr_error(void);               /* type T_ERROR, place "?" */
+ExprAttr expr_attr(Type t, char *place); /* sym = NULL; place must be a heap string */
+ExprAttr expr_error(void);               /* type T_ERROR, place: a new "?" string */
 
 /* ------------------------------------------------------------- ArgList */
 

@@ -100,7 +100,11 @@ ExprAttr expr_attr(Type t, char *place)
 
 ExprAttr expr_error(void)
 {
-    return expr_attr(type_error(), "?");
+    /* A heap copy like every other place, so freeing a place is always safe */
+    char *place = xrealloc(NULL, 2);
+    place[0] = '?';
+    place[1] = '\0';
+    return expr_attr(type_error(), place);
 }
 
 /* ------------------------------------------------------------- ArgList */
