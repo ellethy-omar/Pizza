@@ -1,0 +1,3 @@
+Syntax error at line 3, column 40: unexpected ')', expecting identifier
+Syntax error at line 4, column 15: unexpected ';'
+Syntax error at line 6, column 13: unexpected ','

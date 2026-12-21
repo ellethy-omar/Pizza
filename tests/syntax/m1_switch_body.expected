@@ -1,0 +1,2 @@
+Syntax error at line 4, column 10: unexpected identifier 'k', expecting string literal, integer literal, character literal, boolean literal or '-'
+Syntax error at line 9, column 13: unexpected '*'

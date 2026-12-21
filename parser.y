@@ -15,8 +15,11 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "symtab.h"
 #include "quad_tmp.h"
+#include "diag.h"
+#include "tokens.h"
 
 int  yylex(void);
 void yyerror(const char *msg);
@@ -61,7 +64,11 @@ void yyerror(const char *msg);
  * Lowest precedence first. Unary minus and '!' bind tightest.
  * ====================================================================== */
 
-%define parse.error verbose
+/* M1 (T1.3): messages are built by yyreport_syntax_error() at the end of
+ * this file, so they show pizza spellings ('taste'), not KW_IF.
+ * LAC makes the "expecting ..." list exact. Both need Bison >= 3.6. */
+%define parse.error custom
+%define parse.lac full
 
 %left  OR
 %left  AND
@@ -92,6 +99,7 @@ void yyerror(const char *msg);
     | statement
     | func_def
     | class_def
+    | error '}' { yyerrok; } /* M1 (T1.2): stray block or unmatched '}' at top level */
     ;
 
     type
@@ -111,6 +119,7 @@ void yyerror(const char *msg);
     : type IDENT ';'
     | type IDENT '=' expr ';'
     | KW_CONST type IDENT '=' expr ';' /* constants need an initializer */
+    | error ';' { yyerrok; }           /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
     /* ======================================================================
@@ -218,6 +227,13 @@ void yyerror(const char *msg);
     scope_exit();
     }
     }
+    | block_open error '}' /* M1 (T1.2): garbage up to the closing brace */
+        {
+    yyerrok;
+    if ($1 == 1) {
+    scope_exit();
+    }
+    }
     ;
 
     statementList
@@ -236,6 +252,11 @@ void yyerror(const char *msg);
     char* label = new_label();
     quad_emit("JZ", "C", NULL, label);
     $$ = label;
+    }
+    | KW_IF '(' error ')' /* M1 (T1.2): bad condition; quads are off after a syntax error */
+        {
+    yyerrok;
+    $$ = new_label();
     }
     ;
 
@@ -292,6 +313,7 @@ void yyerror(const char *msg);
     quad_emit("JMP", NULL, NULL, $2);
     quad_emit("LABEL", NULL, NULL, $<sval>6);
     }
+    | KW_WHILE start_while '(' error ')' { yyerrok; } block /* M1 (T1.2): bad condition */
     ;
 
     // for nested while
@@ -325,6 +347,7 @@ void yyerror(const char *msg);
 
     for_stmt
     : KW_FOR '(' for_init expr ';' assignment ')' block
+    | KW_FOR '(' error ')' { yyerrok; } block /* M1 (T1.2): bad loop header */
     ;
 
     /*
@@ -377,6 +400,10 @@ void yyerror(const char *msg);
     switch_stmt
     : KW_SWITCH '(' expr ')' '{' caseList '}'
     | KW_SWITCH '(' expr ')' '{' caseList default_stmt '}'
+    /* M1 (T1.2): bad subject, or garbage among the cases */
+    | KW_SWITCH '(' error ')' '{' caseList '}' { yyerrok; }
+    | KW_SWITCH '(' error ')' '{' caseList default_stmt '}' { yyerrok; }
+    | KW_SWITCH '(' expr ')' '{' error '}' { yyerrok; }
     ;
 
 
@@ -389,6 +416,9 @@ void yyerror(const char *msg);
     func_def
     : type IDENT '(' params_opt ')' block
     | KW_VOID IDENT '(' params_opt ')' block
+    /* M1 (T1.2): bad parameter list; the body is still parsed */
+    | type IDENT '(' error ')' { yyerrok; } block
+    | KW_VOID IDENT '(' error ')' { yyerrok; } block
     ;
 
     params_opt
@@ -432,6 +462,7 @@ void yyerror(const char *msg);
 
     class_def
     : KW_CLASS IDENT '{' members_opt '}'
+    | KW_CLASS IDENT '{' members_opt error '}' { yyerrok; } /* M1 (T1.2) */
     ;
 
     members_opt
@@ -447,12 +478,88 @@ void yyerror(const char *msg);
 
     ctor_def
     : IDENT '(' params_opt ')' block
+    | IDENT '(' error ')' { yyerrok; } block /* M1 (T1.2): bad parameter list */
     ;
 
 %%
 
-    void yyerror(const char *msg)
+/* ======================================================================
+ * SYNTAX ERROR REPORTING (owner: M1, tasks T1.2 and T1.3)
+ *
+ * Every syntax error is recorded through diag_error(D_SYNTAX, ...) and
+ * turns quadruple output off (a program with syntax errors has no
+ * meaningful code). At most one syntax error is reported per line, so a
+ * recovery that resynchronizes on the same line does not add noise.
+ * ====================================================================== */
+
+extern char *yytext;
+
+#define LEXEME_MAX 32   /* longest lexeme quoted in a message */
+
+/* Display name of a grammar symbol: 'taste', identifier, ';', end of file. */
+static const char *symbol_display(yysymbol_kind_t kind)
+{
+    if (kind == YYSYMBOL_YYEOF)
+        return "end of file";
+    if (kind == YYSYMBOL_YYUNDEF)
+        return "invalid token";
+    const char *name = yysymbol_name(kind);
+    const char *shown = token_display_name(name);
+    return shown ? shown : name;   /* single characters are already ';' */
+}
+
+/* Called by Bison for every syntax error (parse.error custom). */
+static int yyreport_syntax_error(const yypcontext_t *ctx)
+{
+    const YYLTYPE *loc = yypcontext_location(ctx);
+    int line = loc->first_line;
+    int col = loc->first_column;
+
+    quad_disable();
+    if (diag_has(D_SYNTAX, line))   /* one report per line */
+        return 0;
+
+    char msg[512];
+    int n = 0;
+    yysymbol_kind_t bad = yypcontext_token(ctx);
+
+    if (bad == YYSYMBOL_YYEMPTY)
+        n = snprintf(msg, sizeof msg, "unexpected input");
+    else
+    {
+        n = snprintf(msg, sizeof msg, "unexpected %s", symbol_display(bad));
+        /* Quote what was written for names and literals: identifier 'foo' */
+        if (bad == YYSYMBOL_IDENT || bad == YYSYMBOL_INT_LIT || bad == YYSYMBOL_FLOAT_LIT ||
+            bad == YYSYMBOL_CHAR_LIT || bad == YYSYMBOL_STRING_LIT || bad == YYSYMBOL_BOOL_LIT)
         {
-    fprintf(stderr, "Syntax error at line %d, column %d: %s\n",
-    yylloc.first_line, yylloc.first_column, msg);
+            int len = (int)strlen(yytext);
+            if (bad == YYSYMBOL_IDENT)
+                n += snprintf(msg + n, sizeof msg - (size_t)n, " '%.*s%s'",
+                              LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
+            else
+                n += snprintf(msg + n, sizeof msg - (size_t)n, " %.*s%s",
+                              LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
+        }
     }
+
+    /* "expecting A, B or C", only when the list is short enough to help */
+    enum { EXPECTED_MAX = 5 };
+    yysymbol_kind_t expected[EXPECTED_MAX];
+    int count = yypcontext_expected_tokens(ctx, expected, EXPECTED_MAX);
+    if (count < 0)
+        return count;   /* YYENOMEM */
+    for (int i = 0; i < count && n < (int)sizeof msg; i++)
+        n += snprintf(msg + n, sizeof msg - (size_t)n, "%s%s",
+                      i == 0 ? ", expecting " : (i == count - 1 ? " or " : ", "),
+                      symbol_display(expected[i]));
+
+    diag_error(D_SYNTAX, line, col, "%s", msg);
+    return 0;
+}
+
+/* Bison still calls yyerror for internal failures, e.g. "memory exhausted". */
+void yyerror(const char *msg)
+{
+    quad_disable();
+    diag_error(D_SYNTAX, yylloc.first_line, yylloc.first_column, "%s", msg);
+}

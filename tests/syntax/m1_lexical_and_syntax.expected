@@ -1,0 +1,4 @@
+Lexical error at line 2, column 18: illegal character '@'
+Syntax error at line 2, column 20: unexpected integer literal 3
+Lexical error at line 3, column 18: illegal character '$'
+Syntax error at line 4, column 5: unexpected ';'

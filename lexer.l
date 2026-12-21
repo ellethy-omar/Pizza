@@ -7,10 +7,9 @@
 #include <stdarg.h>
 #include <errno.h>
 #include "parser.tab.h"
+#include "diag.h"
 
-int lex_error_count = 0;            /* read by main.c for the exit code */
-
-static int cur_line = 1;            /* position of the next unread char */
+static int cur_line = 1;
 static int cur_col  = 1;
 static int comment_line, comment_col;
 
@@ -33,7 +32,7 @@ ALNUM   [A-Za-z0-9_]
 
 %%
 
- /* ---------- comments and whitespace ---------- */
+ /*comments and whitespace */
 
 "//".* { 
     /* single-line comment: ignored */
@@ -223,14 +222,33 @@ ALNUM   [A-Za-z0-9_]
 
  /*operators and punctuation */
 
-"=="                    { return EQ; }
-"!="                    { return NE; }
-"<="                    { return LE; }
-">="                    { return GE; }
-"&&"                    { return AND; }
-"||"                    { return OR; }
+"==" { 
+    return EQ;
+}
 
-[-+*/%<>!=(){};,:.]     { return yytext[0]; }
+"!=" { 
+    return NE;
+}
+
+"<=" { 
+    return LE;
+}
+
+">=" { 
+    return GE;
+}
+
+"&&" { 
+    return AND;
+}
+
+"||" { 
+    return OR;
+}
+
+[-+*/%<>!=(){};,:.] { 
+    return yytext[0];
+}
 
  /* everything else is an error (always last) */
 
@@ -271,13 +289,9 @@ static void update_location(const char *text, int len)
 static void lex_error(int line, int col, const char *fmt, ...)
 {
     va_list ap;
-    fflush(stdout);                 /* keep token dump and errors in order */
-    fprintf(stderr, "Lexical error at line %d, column %d: ", line, col);
     va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
+    diag_verror(D_LEXICAL, line, col, fmt, ap);
     va_end(ap);
-    fputc('\n', stderr);
-    lex_error_count++;
 }
 
 static int is_valid_escape(char c)

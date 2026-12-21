@@ -5,3 +5,8 @@ lex.yy.c
 pizza
 pizza.exe
 *.zip
+
+# output files from unit tests
+tests/unit/test_diag
+tests/unit/test_symtab
+tests/unit/*.exe

@@ -1,0 +1,4 @@
+// M1: a block left open at end of file is one error, not a crash.
+mozzarella a = 1;
+taste (a == 1) {
+    a = 2;

@@ -1,0 +1,3 @@
+Syntax error at line 5, column 5: unexpected 'mozzarella', expecting ';', '=' or '('
+Syntax error at line 6, column 25: unexpected ')'
+Syntax error at line 7, column 37: unexpected ';'

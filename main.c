@@ -1,63 +1,33 @@
 /*
- * main.c - driver for the Pizza compiler (M1, step M1-7).
+ * main.c - driver for the Pizza compiler (owner: M1; Phase 2 task T1.4).
  *
- *   pizza file.pz            parse the file
- *   pizza --tokens file.pz   print the token stream only (no parser)
+ *   pizza file.pz              compile and print the full report
+ *   pizza -o quads.txt file.pz same, and also write the quadruples to a file
+ *   pizza --tokens file.pz     print the token stream only (no parser)
  *
- * Exit status: 0 = no errors, 1 = lexical or syntax errors, 2 = usage/IO.
+ * The report has four sections, in this order (course "Program evaluation"):
+ *   1. Quadruples          only when there are no lexical or syntax errors
+ *   2. Lexical and syntax errors
+ *   3. Semantic errors and warnings
+ *   4. Symbol table
+ * followed by a one-line summary. Everything goes to stdout, so
+ * `pizza file.pz > report.txt` captures the whole report.
+ *
+ * Exit status: 0 = no errors (warnings allowed), 1 = any lexical, syntax or
+ * semantic error, 2 = usage or I/O error.
  */
 
 #include <stdio.h>
 #include <string.h>
 #include "parser.tab.h"
+#include "diag.h"
+#include "tokens.h"
+#include "symtab.h"
+#include "quad_tmp.h" /* M2's quad.h when it lands: same function names */
 
 extern FILE *yyin;
 extern char *yytext;
-extern int   lex_error_count;
 int yylex(void);
-
-/* Contract name of every token. Written by hand so the dump does not
- * depend on Bison-internal tables. */
-static const char *token_name(int tok)
-{
-    switch (tok) {
-    case KW_INT:      return "KW_INT";
-    case KW_FLOAT:    return "KW_FLOAT";
-    case KW_BOOL:     return "KW_BOOL";
-    case KW_CHAR:     return "KW_CHAR";
-    case KW_STRING:   return "KW_STRING";
-    case KW_VOID:     return "KW_VOID";
-    case KW_CONST:    return "KW_CONST";
-    case KW_IF:       return "KW_IF";
-    case KW_ELSE:     return "KW_ELSE";
-    case KW_WHILE:    return "KW_WHILE";
-    case KW_REPEAT:   return "KW_REPEAT";
-    case KW_UNTIL:    return "KW_UNTIL";
-    case KW_FOR:      return "KW_FOR";
-    case KW_SWITCH:   return "KW_SWITCH";
-    case KW_CASE:     return "KW_CASE";
-    case KW_DEFAULT:  return "KW_DEFAULT";
-    case KW_BREAK:    return "KW_BREAK";
-    case KW_CONTINUE: return "KW_CONTINUE";
-    case KW_RETURN:   return "KW_RETURN";
-    case KW_CLASS:    return "KW_CLASS";
-    case KW_NEW:      return "KW_NEW";
-    case KW_THIS:     return "KW_THIS";
-    case IDENT:       return "IDENT";
-    case INT_LIT:     return "INT_LIT";
-    case FLOAT_LIT:   return "FLOAT_LIT";
-    case CHAR_LIT:    return "CHAR_LIT";
-    case STRING_LIT:  return "STRING_LIT";
-    case BOOL_LIT:    return "BOOL_LIT";
-    case EQ:          return "EQ";
-    case NE:          return "NE";
-    case LE:          return "LE";
-    case GE:          return "GE";
-    case AND:         return "AND";
-    case OR:          return "OR";
-    default:          return NULL;
-    }
-}
 
 /* One line per token:  line:col  NAME  lexeme  [value] */
 static void dump_tokens(void)
@@ -65,7 +35,7 @@ static void dump_tokens(void)
     int tok;
     while ((tok = yylex()) != 0) {
         char name[16];
-        const char *n = token_name(tok);
+        const char *n = token_contract_name(tok);
         if (n == NULL) {                        /* single-character token */
             snprintf(name, sizeof name, "'%c'", tok);
             n = name;
@@ -85,35 +55,126 @@ static void dump_tokens(void)
     printf("EOF\n");
 }
 
+static void usage(FILE *out, const char *prog)
+{
+    fprintf(out,
+            "usage: %s [-o quads_file] file.pz\n"
+            "       %s --tokens file.pz\n", prog, prog);
+}
+
+static void section(const char *title)
+{
+    printf("==================== %s ====================\n", title);
+}
+
+/* Prints the diagnostics selected by kinds, or "(none)". */
+static void print_diagnostics(unsigned kinds, int count)
+{
+    if (count == 0)
+        printf("(none)\n");
+    else
+        diag_print_only(stdout, kinds);
+}
+
+static void print_report(FILE *quad_file, const char *quad_path, int parse_aborted)
+{
+    int front_end_errors = diag_count(D_LEXICAL) + diag_count(D_SYNTAX);
+    int quads_ok = front_end_errors == 0 && !parse_aborted;
+
+    section("Quadruples");
+    if (!quads_ok)
+        printf("(not generated: the program has lexical or syntax errors)\n");
+    else if (quad_file != NULL)
+        printf("(written to %s)\n", quad_path);
+    else
+        quad_print(stdout);
+
+    section("Lexical and Syntax Errors");
+    print_diagnostics(DIAG_MASK(D_LEXICAL) | DIAG_MASK(D_SYNTAX), front_end_errors);
+
+    section("Semantic Errors and Warnings");
+    print_diagnostics(DIAG_MASK(D_SEMANTIC) | DIAG_MASK(D_WARNING),
+                      diag_count(D_SEMANTIC) + diag_count(D_WARNING));
+
+    section("Symbol Table");
+    symtab_print(stdout);
+
+    section("Summary");
+    printf("%d lexical, %d syntax, %d semantic error(s); %d warning(s)\n",
+           diag_count(D_LEXICAL), diag_count(D_SYNTAX),
+           diag_count(D_SEMANTIC), diag_count(D_WARNING));
+
+    if (quad_file != NULL && quads_ok)
+        quad_print(quad_file);
+}
+
 int main(int argc, char **argv)
 {
     int tokens_only = 0;
     const char *path = NULL;
+    const char *quad_path = NULL;
 
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--tokens") == 0) tokens_only = 1;
-        else if (path == NULL)                 path = argv[i];
-        else { path = NULL; break; }
+        if (strcmp(argv[i], "--tokens") == 0) {
+            tokens_only = 1;
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            usage(stdout, argv[0]);
+            return 0;
+        } else if (strcmp(argv[i], "-o") == 0) {
+            if (i + 1 >= argc || quad_path != NULL) {
+                usage(stderr, argv[0]);
+                return 2;
+            }
+            quad_path = argv[++i];
+        } else if (argv[i][0] == '-' && argv[i][1] != '\0') {
+            fprintf(stderr, "%s: unknown option '%s'\n", argv[0], argv[i]);
+            usage(stderr, argv[0]);
+            return 2;
+        } else if (path == NULL) {
+            path = argv[i];
+        } else {
+            usage(stderr, argv[0]);       /* more than one input file */
+            return 2;
+        }
     }
-    if (path == NULL) {
-        fprintf(stderr, "usage: %s [--tokens] file.pz\n", argv[0]);
+    if (path == NULL || (tokens_only && quad_path != NULL)) {
+        usage(stderr, argv[0]);
         return 2;
     }
+
     yyin = fopen(path, "rb");
     if (yyin == NULL) {
         perror(path);
         return 2;
     }
 
-    int failed;
     if (tokens_only) {
+        diag_set_echo(stderr);  /* errors appear between the tokens, as in Phase 1 */
         dump_tokens();
-        failed = lex_error_count > 0;
-    } else {
-        int r = yyparse();
-        failed = r != 0 || lex_error_count > 0;
-        printf(failed ? "Parsing failed.\n" : "Parsing succeeded.\n");
+        fclose(yyin);
+        return diag_count(D_LEXICAL) > 0 ? 1 : 0;
     }
+
+    /* Open the quad file before parsing so a bad path costs nothing. It is
+     * always rewritten, so stale quads never survive a failed compile. */
+    FILE *quad_file = NULL;
+    if (quad_path != NULL) {
+        quad_file = fopen(quad_path, "w");
+        if (quad_file == NULL) {
+            perror(quad_path);
+            fclose(yyin);
+            return 2;
+        }
+    }
+
+    int r = yyparse();          /* 0 = done (maybe after recovery), else aborted */
     fclose(yyin);
-    return failed ? 1 : 0;
+
+    print_report(quad_file, quad_path, r != 0);
+    if (quad_file != NULL && fclose(quad_file) != 0) {
+        perror(quad_path);
+        return 2;
+    }
+
+    return (r != 0 || diag_error_total() > 0) ? 1 : 0;
 }

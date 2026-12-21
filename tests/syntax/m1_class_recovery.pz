@@ -1,0 +1,11 @@
+// M1 (T1.2): a bad member, a bad parameter list and a bad method body
+// inside a class; the rest of the class and the program still parse.
+recipe Point {
+    mozzarella x
+    mozzarella y;
+    Point(mozzarella a, ) { my.x = a; }
+    mozzarella sum() { voila my.x + ; }
+    mozzarella twice() { voila my.x * 2; }
+}
+Point p = bake Point(1);
+p.x = 2;
