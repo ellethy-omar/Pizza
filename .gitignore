@@ -9,4 +9,6 @@ pizza.exe
 # output files from unit tests
 tests/unit/test_diag
 tests/unit/test_symtab
+tests/unit/test_types
+tests/unit/test_quad
 tests/unit/*.exe

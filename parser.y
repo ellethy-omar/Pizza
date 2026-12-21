@@ -1,9 +1,11 @@
 /* ======================================================================
  * parser.y - Pizza language parser
  *
- * SECTION 0: TOKEN CONTRACT (owner: M1, step M1-2)
- * Frozen by Phase1-Work-Division.md §4.2. Changing anything in this
- * section requires telling all four members.
+ * SECTION 0: TOKEN AND VALUE CONTRACT
+ * Tokens: M1 (Phase 1, step M1-2), frozen by Phase1-Work-Division.md §4.2.
+ * %union and %type: M2 from Phase 2 on (task T2.1, Phase2-Work-Division.md
+ * §6.1). Changing anything in this section requires telling all four
+ * members; to add a %type, ask M2 in your PR description.
  *
  * Token names describe concepts, not spellings: KW_IF is "the if keyword"
  * whatever the lexer maps it from (currently "taste"). Spellings live only
@@ -17,7 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "symtab.h"
-#include "quad_tmp.h"
+#include "quad.h"
 #include "diag.h"
 #include "tokens.h"
 
@@ -28,10 +30,26 @@ void yyerror(const char *msg);
 
 %locations
 
+/* Copied into parser.tab.h too, so every file that includes it (lexer.l,
+ * main.c, tokens.c) knows the types used in %union below. */
+%code requires {
+#include "types.h"
+#include "symtab.h"
+}
+
 %union {
-    char      *sval;    /* IDENT name; STRING_LIT text without quotes (escapes kept) */
-    long long  ival;    /* INT_LIT value; CHAR_LIT code; BOOL_LIT 1/0 */
+    /* Token values (Phase 1) */
+    char      *sval;    /* IDENT name; STRING_LIT text without quotes (escapes kept);
+                           M3: quad labels "L1" */
+    long long  ival;    /* INT_LIT value; CHAR_LIT code; BOOL_LIT 1/0;
+                           M3: block_open flag */
     double     fval;    /* FLOAT_LIT value */
+
+    /* Values of grammar rules (Phase 2, T2.1) */
+    Type       ty;      /* type, prim_type */
+    ExprAttr   ex;      /* expr, literal, postfix, call: {type, place, sym} */
+    Symbol    *sym;     /* a symbol-table entry (M4: classes, functions) */
+    ArgList   *args;    /* args_opt, args: call arguments in order */
 }
 
 /* Keywords (KW_ prefix avoids clashes with Windows macros such as INT, BOOL) */
@@ -45,10 +63,14 @@ void yyerror(const char *msg);
 %token <ival> INT_LIT CHAR_LIT BOOL_LIT
 %token <fval> FLOAT_LIT
 
-%type <ival> block_open
-%type <sval> start_while
-%type <sval> start_if
-%type <sval> if_then
+/* Which %union member each grammar rule's value uses ($$, $1, ...).
+ * Rules not listed here carry no value. */
+%type <ty>   type prim_type                 /* section A (M2) */
+%type <ex>   expr literal                   /* section B (M2) */
+%type <ex>   postfix call                   /* section D (M4) */
+%type <args> args_opt args                  /* section D (M4, M1 T1.9) */
+%type <ival> block_open                     /* section C (M3) */
+%type <sval> start_while start_if if_then   /* section C (M3): quad labels */
 
 
 /* Multi-character operators. Single characters are returned as themselves:
@@ -69,6 +91,70 @@ void yyerror(const char *msg);
  * LAC makes the "expecting ..." list exact. Both need Bison >= 3.6. */
 %define parse.error custom
 %define parse.lac full
+
+/* M2 helpers for section B actions (T2.1/T2.4). */
+%code {
+/* Text of a literal as it appears in a quad (its "place"). */
+static char *lit_int(long long v)
+{
+    char buf[32];
+    snprintf(buf, sizeof buf, "%lld", v);
+    return strdup(buf);
+}
+
+/* Shortest text that reads back as the same double, always with a '.'
+ * so it cannot be mistaken for an int: 2.5, 0.1, 3.0 */
+static char *lit_float(double v)
+{
+    char buf[48];
+    for (int prec = 1; prec <= 17; prec++)
+    {
+        snprintf(buf, sizeof buf, "%.*g", prec, v);
+        if (strtod(buf, NULL) == v)
+            break;
+    }
+    if (!strpbrk(buf, ".eEn")) /* n: inf/nan */
+        strcat(buf, ".0");
+    return strdup(buf);
+}
+
+/* 'a', '\n', '\'' ... (the escapes the lexer accepts) */
+static char *lit_char(long long c)
+{
+    char buf[16];
+    switch (c)
+    {
+    case '\n': return strdup("'\\n'");
+    case '\t': return strdup("'\\t'");
+    case '\r': return strdup("'\\r'");
+    case '\0': return strdup("'\\0'");
+    case '\\': return strdup("'\\\\'");
+    case '\'': return strdup("'\\''");
+    }
+    if (c >= 32 && c < 127)
+        snprintf(buf, sizeof buf, "'%c'", (int)c);
+    else
+        snprintf(buf, sizeof buf, "'\\x%02llX'", c & 0xFF);
+    return strdup(buf);
+}
+
+/* "text" with its escapes kept as written */
+static char *lit_string(const char *s)
+{
+    size_t n = strlen(s);
+    char *out = malloc(n + 3);
+    if (!out)
+    {
+        fprintf(stderr, "parser: out of memory\n");
+        exit(2);
+    }
+    out[0] = '"';
+    memcpy(out + 1, s, n);
+    out[n + 1] = '"';
+    out[n + 2] = '\0';
+    return out;
+}
+}
 
 %left  OR
 %left  AND
@@ -103,16 +189,16 @@ void yyerror(const char *msg);
     ;
 
     type
-    : prim_type
-    | IDENT /* class name: Point p; */
+    : prim_type { $$ = $1; }
+    | IDENT     { $$ = type_class($1); } /* class name: Point p; (T2.3 checks it exists) */
     ;
 
     prim_type
-    : KW_INT
-    | KW_FLOAT
-    | KW_BOOL
-    | KW_CHAR
-    | KW_STRING
+    : KW_INT    { $$ = type_make(T_INT); }
+    | KW_FLOAT  { $$ = type_make(T_FLOAT); }
+    | KW_BOOL   { $$ = type_make(T_BOOL); }
+    | KW_CHAR   { $$ = type_make(T_CHAR); }
+    | KW_STRING { $$ = type_make(T_STRING); }
     ;
 
     decl
@@ -141,18 +227,19 @@ void yyerror(const char *msg);
     | expr '*' expr
     | expr '/' expr
     | expr '%' expr
-    | '-' expr %prec UMINUS
-    | '!' expr
+    | '-' expr %prec UMINUS { $$ = $2; } /* T2.4: type check and NEG quad */
+    | '!' expr              { $$ = $2; } /* T2.4: type check and NOT quad */
     | literal
     | postfix
     ;
 
+    /* A literal needs no quad: its place is its own text, e.g. ASSIGN 5, , x */
     literal
-    : INT_LIT
-    | FLOAT_LIT
-    | CHAR_LIT
-    | STRING_LIT
-    | BOOL_LIT
+    : INT_LIT    { $$ = expr_attr(type_make(T_INT),    lit_int($1)); }
+    | FLOAT_LIT  { $$ = expr_attr(type_make(T_FLOAT),  lit_float($1)); }
+    | CHAR_LIT   { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
+    | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
+    | BOOL_LIT   { $$ = expr_attr(type_make(T_BOOL),   strdup($1 ? "true" : "false")); }
     ;
 
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
@@ -436,28 +523,34 @@ void yyerror(const char *msg);
     : type IDENT
     ;
 
+    /* PLACEHOLDER actions by M2 (T2.1) so the typed rules build. Type T_ERROR
+     * keeps later checks quiet until the real actions replace them:
+     * plain calls M1 (T1.9), method calls M4 (T4.5). */
     call
-    : IDENT '(' args_opt ')'
-    | postfix '.' IDENT '(' args_opt ')'
+    : IDENT '(' args_opt ')'               { $$ = expr_attr(type_error(), $1); }
+    | postfix '.' IDENT '(' args_opt ')'   { $$ = expr_attr(type_error(), $3); }
     ;
 
+    /* The arguments in order, as an ArgList of {type, place}. Complete. */
     args_opt
-    : %empty
-    | args
+    : %empty { $$ = arglist_new(); }
+    | args   { $$ = $1; }
     ;
 
     args
-    : expr
-    | args ',' expr
+    : expr          { $$ = arglist_append(arglist_new(), $1); }
+    | args ',' expr { $$ = arglist_append($1, $3); }
     ;
 
+    /* PLACEHOLDER actions by M2 (T2.1), except '(' expr ')', which is complete.
+     * M4 (T4.4, T4.5) replaces them; postfix : IDENT calls M2's use_variable (T2.6). */
     postfix
-    : IDENT
-    | KW_THIS
-    | call
-    | postfix '.' IDENT
-    | KW_NEW IDENT '(' args_opt ')'
-    | '(' expr ')'
+    : IDENT                         { $$ = expr_attr(type_error(), $1); }
+    | KW_THIS                       { $$ = expr_attr(type_error(), strdup("this")); }
+    | call                          { $$ = $1; }
+    | postfix '.' IDENT             { $$ = expr_attr(type_error(), $3); }
+    | KW_NEW IDENT '(' args_opt ')' { $$ = expr_attr(type_error(), $2); }
+    | '(' expr ')'                  { $$ = $2; }
     ;
 
     class_def

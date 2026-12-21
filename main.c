@@ -23,7 +23,7 @@
 #include "diag.h"
 #include "tokens.h"
 #include "symtab.h"
-#include "quad_tmp.h" /* M2's quad.h when it lands: same function names */
+#include "quad.h"
 
 extern FILE *yyin;
 extern char *yytext;
