@@ -1,0 +1,4 @@
+// M1: lexical and syntax errors are listed together, sorted by line.
+mozzarella a = 5 @ 3;
+mozzarella b = 2 $;
+a = ;

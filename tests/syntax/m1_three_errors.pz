@@ -1,0 +1,10 @@
+// M1 (T1.2): three syntax errors on three lines, all reported, no fourth.
+mozzarella a = 1;
+mozzarella b = ;
+a = a + * 2;
+mozzarella c = 3;
+taste (a < c) {
+    b = a +;
+    c = c - 1;
+}
+a = c;

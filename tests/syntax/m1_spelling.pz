@@ -1,0 +1,4 @@
+// M1 (T1.3): messages use the pizza spellings, not token names.
+otherwise { }
+mozzarella mozzarella;
+taste x { }

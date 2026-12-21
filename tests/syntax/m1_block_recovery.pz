@@ -1,0 +1,12 @@
+// M1 (T1.2): errors inside nested blocks; parsing continues after each one.
+mozzarella x = 0;
+knead (x < 10) {
+    mozzarella y = 1;
+    y = y + ;
+    x = x + 1;
+    taste (x == 5) {
+        x = x 2;
+    }
+    y = 3;
+}
+x = 1;
