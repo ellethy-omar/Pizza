@@ -64,7 +64,9 @@ On Windows, build inside WSL or with WinFlexBison: `make FLEX=win_flex BISON=win
 | `diag.h/.c` | M1 | Records and prints every error and warning, sorted by position |
 | `tokens.h/.c` | M1 | Token names: contract names (`KW_IF`) and display names (`'taste'`) |
 | `symtab.h/.c` | M3 | Symbol table and scopes |
-| `types.h`, `quad.h/.c` | M2 | Types and quadruples (currently stood in by `types_tmp.h`, `quad_tmp.h/.c`) |
+| `types.h/.c` | M2 | `Type`, type compatibility (`type_assignable`), expression values (`ExprAttr`), argument lists (`ArgList`) |
+| `quad.h/.c` | M2 | Records, numbers (`t1`, `L1`) and prints quadruples |
+| `calls.h/.c` | M1 | Shared call helpers: argument count and type check (`check_call_args`), `PARAM`/`CALL` quads (`emit_call`); used for functions, methods and constructors |
 | `main.c` | M1 | Driver: options, report, exit status |
 
 ## 3. Tokens
@@ -267,7 +269,7 @@ Owner: M1 (task T1.5). `make test` builds the compiler, runs the unit tests, the
 
 | Suite | What is checked |
 |---|---|
-| `tests/unit/` | `test_diag` (diagnostics module) and `test_symtab` (symbol table), compiled without Bison |
+| `tests/unit/` | `test_diag`, `test_symtab`, `test_types`, `test_quad`, `test_calls`: one per module, compiled without Bison |
 | `tests/lexer/` | `--tokens` output equals the `.tokens` file; exit 1 for `err_*` files |
 | `tests/valid/` | compiles with no errors (exit 0) |
 | `tests/invalid/` | rejected (exit 1) |
