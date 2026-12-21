@@ -84,8 +84,10 @@ static void print_report(FILE *quad_file, const char *quad_path, int parse_abort
     section("Quadruples");
     if (!quads_ok)
         printf("(not generated: the program has lexical or syntax errors)\n");
+    else if (quad_count() == 0)
+        printf("(none)\n");
     else if (quad_file != NULL)
-        printf("(written to %s)\n", quad_path);
+        printf("(written to %s, %d quadruple(s))\n", quad_path, quad_count());
     else
         quad_print(stdout);
 

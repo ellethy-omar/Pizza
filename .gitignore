@@ -11,4 +11,5 @@ tests/unit/test_diag
 tests/unit/test_symtab
 tests/unit/test_types
 tests/unit/test_quad
+tests/unit/test_calls
 tests/unit/*.exe
