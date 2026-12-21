@@ -244,6 +244,43 @@ static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE
     quad_emit(quad, a.place, NULL, t);
     return expr_attr(result, t);
 }
+
+/* ---- Declarations (T2.3) ---------------------------------------------
+ * Adds the name to the current scope: SYM_CONST for secretSauce, SYM_OBJECT
+ * for a class type, SYM_VAR otherwise. Reports a redeclaration in the same
+ * scope (R4.1). With an initializer: checks the type (int -> float is the
+ * only conversion), emits ASSIGN value, , name and marks it initialized.
+ * `at` is the position of the declared name.
+ *
+ * Not here yet, waiting for M4:
+ *   - an unknown class type (Banana b;) is checked by M4's check_class_type
+ *     (T4.4) once classes are in the symbol table;
+ *   - a declaration inside a class body should become SYM_ATTR (T4.3). */
+static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
+                    const ExprAttr *init)
+{
+    SymKind kind = is_const ? SYM_CONST : (t.kind == T_CLASS ? SYM_OBJECT : SYM_VAR);
+    Symbol *s = sym_insert(name, kind, t, at.first_line);
+
+    if (s == NULL)
+    {
+        Symbol *old = sym_lookup_local(name);
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "'%s' is already declared in this scope (line %d)",
+                   name, old ? old->line : 0);
+    }
+
+    if (init == NULL)
+        return;
+
+    if (!type_assignable(t, init->type))
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "cannot initialize '%s' of type %s with a value of type %s",
+                   name, type_name(t), type_name(init->type));
+    quad_emit("ASSIGN", init->place, NULL, name);
+    if (s != NULL)
+        s->initialized = true;
+}
 }
 
 %left  OR
@@ -292,9 +329,9 @@ static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE
     ;
 
     decl
-    : type IDENT ';'
-    | type IDENT '=' expr ';'
-    | KW_CONST type IDENT '=' expr ';' /* constants need an initializer */
+    : type IDENT ';'                   { declare($1, $2, @2, false, NULL); }
+    | type IDENT '=' expr ';'          { declare($1, $2, @2, false, &$4); }
+    | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); } /* constants need an initializer */
     | error ';' { yyerrok; }           /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
