@@ -42,8 +42,8 @@ $(TARGET): parser.tab.c parser.tab.h lex.yy.c $(MODULES) $(HEADERS)
 tests/unit/test_diag: tests/unit/test_diag.c diag.c diag.h
 	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_diag.c diag.c
 
-tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c
+tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h diag.c diag.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c diag.c
 
 tests/unit/test_types: tests/unit/test_types.c types.c types.h
 	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_types.c types.c

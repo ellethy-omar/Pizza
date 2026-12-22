@@ -1,0 +1,7 @@
+slice (mozzarella i = 0; i < 2; i = i + 1) { }
+slice (mozzarella i = 0; i < 2; i = i + 1) { }
+mozzarella after = i;
+{ mozzarella unused = 1; }
+{ mozzarella a = 1; mozzarella a = 2; }
+mozzarella k = 9;
+slice (mozzarella k = 0; k < 2; k = k + 1) { }

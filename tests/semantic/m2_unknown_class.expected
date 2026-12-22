@@ -1,5 +1,6 @@
 Semantic error at line 13, column 1: 'Banana' is not a declared class
 Semantic error at line 14, column 1: 'Calzone' is not a declared class
 Semantic error at line 15, column 13: 'Funghi' is not a declared class
+Warning at line 17: 'p' declared but never used
 Semantic error at line 17, column 5: 'Pepperoni' is not a declared class
 Semantic error at line 19, column 1: 'Later' is not a declared class

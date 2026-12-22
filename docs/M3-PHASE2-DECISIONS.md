@@ -157,6 +157,19 @@ Checked output (scratch copy, `JZ C` and `JZ T1` are the placeholders): all thre
 
 **Not done:** placeholder condition `"C"` (becomes `$3`'s place when M2's `expr` carries a value, which is `$3` inside `start_if`); quad check against M2's real module.
 
+## After merging `main` (teammates' modules)
+
+Done: M1's `diag` for all M3 errors and the unused warning; M2's `quad.h`, `types.h` and `expr` values (real conditions and switch subject); bool-condition and case-type checks; case literals written as M2 writes them; M4's `in_function_body`.
+
+`quad_tmp.h/.c` and `types_tmp.h` are no longer used and can be deleted.
+
+**Still missing on `main`, M2's tasks:**
+
+| Task | What is missing | Effect on M3 |
+|---|---|---|
+| T2.5 assignment | `lvalue '=' expr` has no action: no `ASSIGN` quad, no undeclared, constant or type check | Loop steps and bodies such as `i = i + 1` compute a value and never store it |
+| T2.6 use before initialization | `use_variable` does not exist | Reads of uninitialized variables are not reported (R4.3) |
+
 ## To tell the team (not sent yet)
 
 - **M2:** the `Type` copy follows plan §6.2 exactly; please do not change its shape. `symtab.h` is ready to read.

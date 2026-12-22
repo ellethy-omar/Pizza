@@ -1,0 +1,12 @@
+// M3: for and repeat-until, with enough and skip
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    skip;
+    enough;
+}
+slice (mozzarella i = 5; i > 0; i = i - 1) {
+    mozzarella a = i;
+}
+stir {
+    skip;
+    enough;
+} until (hot);

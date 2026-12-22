@@ -1,0 +1,13 @@
+// M3: while, nested while, enough and skip
+mozzarella n = 0;
+knead (n < 10) {
+    mozzarella a = 1;
+}
+knead (hot) {
+    knead (cold) {
+        skip;
+        enough;
+    }
+    enough;
+    skip;
+}

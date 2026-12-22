@@ -13,11 +13,11 @@ There are 12 parts. Do them in order: each one uses what the previous one built.
 - [x] Part 4: Block scopes in `parser.y` (0 conflicts; scopes not yet checked in a real run because nothing inserts symbols until M2's `decl` lands)
 - [~] Part 5: Jumps in one pass, first construct `while`. Code done (`start_while`, `JZ` mid-rule action, `JMP`/`LABEL` end action), 0 conflicts, 113 tests pass. **Still open:** check the quads against the plan's layout once M2's real `quad` module and `expr` values exist (`JZ` uses the placeholder `"T1"`; stand-in files `quad_tmp.h/.c` and a `Makefile` entry)
 - [~] Part 6: `if`, if-else, else-if. Code done (`start_if`, `if_then`), 0 conflicts, 113 tests pass. **Still open:** same as Part 5: check the quads once M2's real `quad` module and `expr` values exist (`JZ` uses the placeholder `"C"`)
-- [ ] Part 7: `repeat-until`
-- [ ] Part 8: `for`
-- [ ] Part 9: Break and continue
-- [ ] Part 10: `switch`
-- [ ] Part 11: Control-flow checks
+- [~] Part 7: `repeat-until`. Code done, 0 conflicts. **Still open:** quad check (needs M2)
+- [~] Part 8: `for`, with its own scope for the loop variable. Code done, 0 conflicts. **Still open:** quad check (needs M2)
+- [~] Part 9: Break and continue (loop stack). Code done. **Still open:** quad check; errors go through `fprintf` until M1's `diag`
+- [~] Part 10: `switch`: dispatch, fall-through, `default`, nesting. Code done, 0 conflicts, 113 tests pass. **Still open:** quad check; `"C"` stands for the subject until M2
+- [~] Part 11: Control-flow checks. Done: `enough`/`skip` outside a loop, duplicate case labels. **Waiting on M2:** boolean conditions, case type against the subject
 - [ ] Part 12: Tests and documentation
 
 ---

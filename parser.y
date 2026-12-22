@@ -27,6 +27,81 @@
 int  yylex(void);
 void yyerror(const char *msg);
 
+/* Stack of the loops we are currently inside, innermost on top.
+ * enough (break) and skip (continue) read the top entry. */
+#define MAX_LOOPS 100
+
+typedef struct {
+    char *end;    /* where enough jumps: leaves the loop   */
+    char *next;   /* where skip jumps: starts the next round */
+    int first_case; /* switch only: where its cases start in case_list */
+    char *subject;     /* switch only: place of the tested expression */
+    Type subject_type; /* switch only: its type */
+} LoopLabels;
+
+static LoopLabels loop_stack[MAX_LOOPS];
+static int loop_count = 0;
+
+static void loop_push(char *end, char *next)
+{
+    if (loop_count == MAX_LOOPS) {
+        fprintf(stderr, "error: loops nested too deeply\n");
+        exit(1);
+    }
+    loop_stack[loop_count].end = end;
+    loop_stack[loop_count].next = next;
+    loop_count++;
+}
+
+static void loop_pop(void)
+{
+    if (loop_count > 0)
+        loop_count--;
+}
+
+/* The cases of the switch being parsed, in source order.
+ * Read at the end of the switch to write the comparisons. */
+#define MAX_CASES 200
+
+typedef struct {
+    char *value;   /* the case value as text, e.g. "1" */
+    char *label;   /* where that case's body starts    */
+} CaseEntry;
+
+static CaseEntry case_list[MAX_CASES];
+static int case_count = 0;
+
+static void case_add(char *value, char *label)
+{
+    if (case_count == MAX_CASES) {
+        fprintf(stderr, "error: too many cases\n");
+        exit(1);
+    }
+    case_list[case_count].value = value;
+    case_list[case_count].label = label;
+    case_count++;
+}
+
+/* The comparisons at the bottom of a switch: for each saved case,
+ * "if the subject equals its value, jump to its body". */
+static void emit_case_tests(void)
+{
+    for (int i = loop_stack[loop_count - 1].first_case; i < case_count; i++) {
+        char *t = new_temp();
+        quad_emit("EQ", loop_stack[loop_count - 1].subject, case_list[i].value, t);
+        quad_emit("JNZ", t, NULL, case_list[i].label);
+    }
+}
+
+/* Conditions of if, while, until and for must be bool (R4.2). An operand of
+ * type T_ERROR was already reported, so it causes no second message. */
+static void check_condition(ExprAttr cond, const char *what, int line, int col)
+{
+    if (!type_is_error(cond.type) && cond.type.kind != T_BOOL)
+        diag_error(D_SEMANTIC, line, col, "condition of '%s' must be bool, not %s",
+                   what, type_name(cond.type));
+}
+
 %}
 
 %locations
@@ -37,6 +112,12 @@ void yyerror(const char *msg);
 #include "types.h"
 #include "symtab.h"
 #include "classes.h"
+
+typedef struct {
+    char *step;   /* where the step starts */
+    char *body;   /* where the body starts */
+    char *end;    /* the loop's exit       */
+} ForLabels;
 }
 
 %union {
@@ -54,6 +135,7 @@ void yyerror(const char *msg);
     Symbol    *sym;     /* a symbol-table entry (M4: classes, functions) */
     ArgList   *args;    /* args_opt, args: call arguments in order */
     ParamList *params;
+    ForLabels  flabels; /* M3: the three labels of a for loop */
 }
 
 /* Keywords (KW_ prefix avoids clashes with Windows macros such as INT, BOOL) */
@@ -78,6 +160,9 @@ void yyerror(const char *msg);
 %type <sval> func_head ctor_head class_head
 %type <ival> block_open                     /* section C (M3) */
 %type <sval> start_while start_if if_then   /* section C (M3): quad labels */
+%type <sval> start_repeat for_start start_switch default_stmt
+%type <flabels> for_cond
+%type <ex>   case_const
 
 
 /* Multi-character operators. Single characters are returned as themselves:
@@ -453,8 +538,6 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     * SECTION C: CONTROL FLOW AND BLOCKS (owner: M3)
     * statement block decls stmts if_stmt while_stmt repeat_stmt for_stmt
     * for_init switch_stmt cases case case_const case_body default_opt
-    *
-    * STUBS written by M2-1 so the file builds. M3 replaces them.
     * ====================================================================== */
 
     statement
@@ -467,7 +550,20 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | switch_stmt
     | block
     | KW_BREAK ';'
-    | KW_CONTINUE ';'
+        {
+    if (loop_count == 0) {
+    diag_error(D_SEMANTIC, @1.first_line, @1.first_column, "'enough' used outside of a loop or switch");
+    } else {
+    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
+    }
+    }
+    | KW_CONTINUE ';' {
+    if (loop_count == 0 || loop_stack[loop_count - 1].next == NULL) {
+    diag_error(D_SEMANTIC, @1.first_line, @1.first_column, "'skip' used outside of a loop");
+    } else {
+    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].next);
+    }
+    }
     | KW_RETURN ';'      { func_return(NULL, @1.first_line, @1.first_column); }
     | KW_RETURN expr ';' { func_return(&$2, @2.first_line, @2.first_column); }
     ;
@@ -534,7 +630,8 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     : KW_IF '(' expr ')'
         {
     char* label = new_label();
-    quad_emit("JZ", "C", NULL, label);
+    check_condition($3, "taste", @3.first_line, @3.first_column);
+    quad_emit("JZ", $3.place, NULL, label);
     $$ = label;
     }
     | KW_IF '(' error ')' /* M1 (T1.2): bad condition; quads are off after a syntax error */
@@ -589,15 +686,20 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     : KW_WHILE start_while '(' expr ')'
         {
     char* label = new_label();
-    quad_emit("JZ", "T1", NULL, label);
+    check_condition($4, "knead", @4.first_line, @4.first_column);
+    quad_emit("JZ", $4.place, NULL, label);
     $<sval>$ = label;
+    loop_push( label, $2);
     }
     block
         {
     quad_emit("JMP", NULL, NULL, $2);
     quad_emit("LABEL", NULL, NULL, $<sval>6);
+    loop_pop();
     }
-    | KW_WHILE start_while '(' error ')' { yyerrok; } block /* M1 (T1.2): bad condition */
+    | KW_WHILE start_while '(' error ')' /* M1 (T1.2): bad condition */
+        { yyerrok; loop_push(new_label(), $2); }
+    block { loop_pop(); }
     ;
 
     // for nested while
@@ -614,8 +716,30 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     }
     while (expr)
     */
+
+    start_repeat
+    : KW_REPEAT {
+    char* label = new_label();
+    char* repeat_end = new_label();
+    char* repeat_next = new_label();
+    loop_push(repeat_end,repeat_next);
+    quad_emit("LABEL", NULL, NULL, label);
+    $$ = label;
+    }
+    ;
+
     repeat_stmt
-    : KW_REPEAT block KW_UNTIL '(' expr ')' ';' ;
+    : start_repeat
+    block
+        {
+    quad_emit("LABEL", NULL, NULL, loop_stack[loop_count - 1].next);
+    }
+    KW_UNTIL '(' expr ')' ';' {
+    check_condition($6, "until", @6.first_line, @6.first_column);
+    quad_emit("JZ", $6.place, NULL, $1);
+    quad_emit("LABEL", NULL, NULL, loop_stack[loop_count - 1].end);
+    loop_pop();
+    };
 
     /*
     for int i = 0 -> decl
@@ -624,14 +748,47 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     i = i + 1 -> assignment
     */
 
+    for_scope
+    : %empty { scope_enter(SC_BLOCK, NULL); }
+    ;
+
+    for_start
+    : %empty {
+    char* label = new_label();
+    quad_emit("LABEL", NULL, NULL, label);
+    $$ = label;
+    };
+
+    for_cond
+    : expr ';' {
+    $$.end = new_label();
+    $$.body = new_label();
+    $$.step = new_label();
+    check_condition($1, "slice", @1.first_line, @1.first_column);
+    quad_emit("JZ", $1.place, NULL, $$.end);
+    quad_emit("JMP", NULL, NULL, $$.body);
+    quad_emit("LABEL", NULL, NULL, $$.step );
+    }
+
     for_init
     : assignment ';'
     | decl
     ;
 
     for_stmt
-    : KW_FOR '(' for_init expr ';' assignment ')' block
-    | KW_FOR '(' error ')' { yyerrok; } block /* M1 (T1.2): bad loop header */
+    : KW_FOR '(' for_scope for_init for_start for_cond assignment ')' {
+    quad_emit("JMP", NULL, NULL, $5);
+    quad_emit("LABEL", NULL, NULL, $6.body);
+    loop_push($6.end, $6.step);
+    } block {
+    quad_emit("JMP", NULL, NULL, $6.step);
+    quad_emit("LABEL", NULL, NULL, $6.end);
+    loop_pop();
+    scope_exit();
+    }
+    | KW_FOR '(' for_scope error ')' /* M1 (T1.2): bad loop header */
+        { yyerrok; loop_push(new_label(), new_label()); }
+    block { loop_pop(); scope_exit(); }
     ;
 
     /*
@@ -644,11 +801,11 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     *   Constant labels also allow jump tables and duplicate-case detection.
     */
     case_const
-    : INT_LIT
-    | CHAR_LIT
-    | STRING_LIT
-    | BOOL_LIT
-    | '-' INT_LIT
+    : INT_LIT     { $$ = expr_attr(type_make(T_INT),    lit_int($1)); }
+    | CHAR_LIT    { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
+    | STRING_LIT  { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
+    | BOOL_LIT    { $$ = expr_attr(type_make(T_BOOL),   strdup($1 ? "true" : "false")); }
+    | '-' INT_LIT { $$ = expr_attr(type_make(T_INT),    lit_int(-$2)); }
     ;
 
     // statement contains the break keyword
@@ -660,11 +817,33 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     ;
 
     case
-    : KW_CASE case_const ':' case_body
+    : KW_CASE case_const ':' {
+    char *label = new_label();
+    quad_emit("LABEL", NULL, NULL, label);
+    Type subject = loop_stack[loop_count - 1].subject_type;
+    if (!type_is_error(subject) && !type_equal(subject, $2.type))
+        diag_error(D_SEMANTIC, @2.first_line, @2.first_column,
+                   "case %s is %s but the menu tests %s",
+                   $2.place, type_name($2.type), type_name(subject));
+    /* duplicate check: only this switch's cases, before adding the new one */
+    for (int i = loop_stack[loop_count - 1].first_case; i < case_count; i++) {
+        if (strcmp(case_list[i].value, $2.place) == 0) {
+            diag_error(D_SEMANTIC, @2.first_line, @2.first_column, "duplicate case %s", $2.place);
+            break;
+        }
+    }
+    case_add($2.place, label);
+    }case_body
     ;
 
     default_stmt
-    : KW_DEFAULT ':' case_body
+    : KW_DEFAULT ':' {
+    char *default_label = new_label();
+    quad_emit("LABEL", NULL, NULL, default_label);
+    $<sval>$ = default_label;
+    } case_body {
+    $$ = $<sval>3;
+    }
     ;
 
     caseList
@@ -681,13 +860,66 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     so it is useful for me to not allow it.
     */
 
+    start_switch
+    : KW_SWITCH '(' expr ')'
+        {
+    char* test_label = new_label(); // test against each case
+    char* end_label = new_label();
+    quad_emit("JMP", NULL, NULL, test_label);
+    $$ = test_label;
+
+    // handle switch in a loop
+    if (loop_count == 0) {
+    loop_push(end_label, NULL);
+    } else {
+    loop_push(end_label, loop_stack[loop_count - 1].next);
+    }
+    /* after the push, so the top box is this switch's own */
+    loop_stack[loop_count - 1].first_case = case_count;
+    loop_stack[loop_count - 1].subject = $3.place;
+    loop_stack[loop_count - 1].subject_type = $3.type;
+
+    }
+    | KW_SWITCH '(' error ')' /* M1 (T1.2): bad subject */
+        {
+    yyerrok;
+    $$ = new_label();
+    loop_push(new_label(), loop_count == 0 ? NULL : loop_stack[loop_count - 1].next);
+    loop_stack[loop_count - 1].first_case = case_count;
+    loop_stack[loop_count - 1].subject = "?";
+    loop_stack[loop_count - 1].subject_type = type_error();
+    }
+    ;
+
     switch_stmt
-    : KW_SWITCH '(' expr ')' '{' caseList '}'
-    | KW_SWITCH '(' expr ')' '{' caseList default_stmt '}'
-    /* M1 (T1.2): bad subject, or garbage among the cases */
-    | KW_SWITCH '(' error ')' '{' caseList '}' { yyerrok; }
-    | KW_SWITCH '(' error ')' '{' caseList default_stmt '}' { yyerrok; }
-    | KW_SWITCH '(' expr ')' '{' error '}' { yyerrok; }
+    : start_switch '{' caseList '}' {
+    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
+    quad_emit("LABEL", NULL, NULL, $1);
+
+    emit_case_tests();
+    case_count = loop_stack[loop_count - 1].first_case;
+
+    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
+    quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
+    loop_pop();
+    }
+    | start_switch '{' caseList default_stmt '}' {
+    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
+    quad_emit("LABEL", NULL, NULL, $1);
+
+    emit_case_tests();
+    case_count = loop_stack[loop_count - 1].first_case;
+
+    quad_emit("JMP", NULL, NULL, $4);
+    quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
+    loop_pop();
+    }
+    | start_switch '{' error '}' /* M1 (T1.2): garbage among the cases */
+        {
+    yyerrok;
+    case_count = loop_stack[loop_count - 1].first_case;
+    loop_pop();
+    }
     ;
 
 
