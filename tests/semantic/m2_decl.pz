@@ -1,5 +1,5 @@
 // M2 (T2.3): declarations. Correct lines first, then one error per wrong line.
-
+recipe Margherita { }                  // declared so line 11 is a correct class-typed declaration
 mozzarella count;
 ranch price = 9.5;
 ranch whole = 3;                       // int -> float is allowed
@@ -8,7 +8,7 @@ olive grade = 'A';
 dough name = "margherita";
 secretSauce mozzarella SIZE = 30;
 secretSauce ranch PI = 3.14;
-Margherita pizza;                      // a class type (existence checked by M4)
+Margherita pizza;                      // a class type: Margherita is declared on line 2
 
 {
     mozzarella count = 1;              // shadows the global count: allowed
