@@ -259,10 +259,10 @@ static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE
  * only conversion), emits ASSIGN value, , name and marks it initialized.
  * `at` is the position of the declared name.
  *
- * Not here yet, waiting for M4:
- *   - an unknown class type (Banana b;) is checked by M4's check_class_type
- *     (T4.4) once classes are in the symbol table;
- *   - a declaration inside a class body should become SYM_ATTR (T4.3). */
+ * Done elsewhere by M4: an unknown class type (Banana b;) is reported by
+ * check_class_type in `type : IDENT`, which gives T_ERROR so the initializer
+ * adds no second message; declarations inside a class body go through
+ * attr_declare (SYM_ATTR) instead of this function. */
 static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
                     const ExprAttr *init)
 {

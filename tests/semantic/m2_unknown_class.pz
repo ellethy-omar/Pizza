@@ -1,0 +1,20 @@
+// M2 check 3 (T2.3, with M4's check_class_type): a declaration's type is a
+// name that is not a declared class (R4.5).
+
+// Correct: the class is declared above
+recipe Margherita
+{
+    mozzarella size;
+}
+Margherita pizza = bake Margherita();
+secretSauce Margherita FAVOURITE = pizza;
+
+// Wrong: one error each
+Banana b;
+Calzone c = pizza;                     // reported once: the class, not also the initializer
+secretSauce Funghi F = pizza;
+{
+    Pepperoni p;                       // inside a block too
+}
+Later l;                               // declared only below: declare before use
+recipe Later { }

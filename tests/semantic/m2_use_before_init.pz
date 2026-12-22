@@ -1,0 +1,36 @@
+// M2 check 8 (T2.6): reading a variable before it has a value (R4.3).
+// Order is program text order: a value counts once it is given above the read.
+
+// Correct: no errors on these lines
+mozzarella a = 1;                      // initialized by its declaration
+mozzarella b;
+b = 2;                                 // ... or by an assignment above the read
+mozzarella c = a + b;
+secretSauce mozzarella K = 3;          // constants always have a value
+mozzarella d = K * 2;
+mozzarella e;
+{
+    e = 5;                             // assigned inside a block: counts afterwards
+}
+mozzarella f = e;
+mozzarella twice(mozzarella p)         // parameters always have a value
+{
+    voila p * 2;
+}
+mozzarella g;
+taste (a > 0) { g = 1; }               // program text order: accepted after the branch
+mozzarella h = g;
+
+// Wrong: one error per variable, at its first read
+mozzarella x;
+x = x + 1;                             // the definition-of-done example
+mozzarella y;
+mozzarella z = y * 2 + y;              // y read twice: reported once
+oven ready;
+oven go = !ready;
+{
+    ranch inner;
+    ranch w = inner / 2.0;             // inside a block
+}
+mozzarella s;
+mozzarella t = twice(s);               // as a function argument
