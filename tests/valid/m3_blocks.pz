@@ -1,11 +1,6 @@
 // M3 valid: the four block shapes, nested bare blocks,
 // and IDENT starting both a declaration (Point p;) and a statement (p = q;).
 
-// Globals for the statements-only block below (added by M2 for the T2.5
-// undeclared-name check; the earlier block's a and w are out of scope there).
-mozzarella a;
-ranch w = 1.0;
-
 recipe Point { }
 mozzarella a = 0;
 ranch w = 0.0;

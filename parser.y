@@ -440,20 +440,13 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
     assignment
-    : lvalue '=' expr
+    : lvalue '=' expr { assign($1, $3, @2); }
     | postfix '.' IDENT '=' expr
         { member_assign($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 
     lvalue
     : IDENT { $$ = lvalue_name($1, @1); }
-    /* obj.attr = ...: PLACEHOLDER until M4 (T4.5) looks up the attribute and
-     * sets type and sym. object is already set, so assign() emits SETF. */
-    | postfix '.' IDENT
-        {
-            LValue lv = {type_error(), $3, $1.place, NULL};
-            $$ = lv;
-        }
     ;
 
     /* ======================================================================

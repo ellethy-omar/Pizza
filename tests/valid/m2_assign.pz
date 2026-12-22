@@ -7,6 +7,7 @@ mozzarella count = 2;
 ranch discount = 1.5;
 oven flag = hot;
 dough name = "";
+ranch weight;
 mozzarella p_size = 4;
 Box p = bake Box();
 
