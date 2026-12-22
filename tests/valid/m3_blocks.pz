@@ -1,6 +1,8 @@
 // M3 valid: the four block shapes, nested bare blocks,
 // and IDENT starting both a declaration (Point p;) and a statement (p = 1;).
 
+recipe Point { }
+
 { }
 
 {

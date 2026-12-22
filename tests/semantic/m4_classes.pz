@@ -1,0 +1,33 @@
+recipe Point {
+    mozzarella x;
+    ranch x;
+    mozzarella y = "hi";
+    ranch z = 3;
+    secretSauce oven FLAG = 5;
+    Point(mozzarella a) { }
+    Point() { }
+    Dot() { }
+    mozzarella y() { voila 1; }
+    Point self;
+    Point copy(Point other) { Point p; }
+}
+
+recipe Point { mozzarella w; }
+
+mozzarella Sauce() { voila 1; }
+recipe Sauce { }
+
+recipe Order {
+    Banana fruit;
+    Point corner;
+    Kiwi make(Mango m) { voila 1; }
+}
+
+Banana b;
+Point ok;
+
+recipe Late {
+    mozzarella Late;
+    Late() { }
+    Late next;
+}

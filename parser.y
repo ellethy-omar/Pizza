@@ -35,6 +35,7 @@ void yyerror(const char *msg);
 %code requires {
 #include "types.h"
 #include "symtab.h"
+#include "classes.h"
 }
 
 %union {
@@ -50,6 +51,7 @@ void yyerror(const char *msg);
     ExprAttr   ex;      /* expr, literal, postfix, call: {type, place, sym} */
     Symbol    *sym;     /* a symbol-table entry (M4: classes, functions) */
     ArgList   *args;    /* args_opt, args: call arguments in order */
+    ParamList *params;
 }
 
 /* Keywords (KW_ prefix avoids clashes with Windows macros such as INT, BOOL) */
@@ -69,6 +71,8 @@ void yyerror(const char *msg);
 %type <ex>   expr literal                   /* section B (M2) */
 %type <ex>   postfix call                   /* section D (M4) */
 %type <args> args_opt args                  /* section D (M4, M1 T1.9) */
+%type <params> params_opt params
+%type <sval> func_head ctor_head class_head
 %type <ival> block_open                     /* section C (M3) */
 %type <sval> start_while start_if if_then   /* section C (M3): quad labels */
 
@@ -291,6 +295,9 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
 %left  '*' '/' '%'
 %precedence UMINUS '!'
 
+%destructor { func_abandon(); } func_head ctor_head
+%destructor { class_abandon(); } class_head
+
 %start program
 
 // RULES BEGIN HERE
@@ -317,7 +324,7 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
 
     type
     : prim_type { $$ = $1; }
-    | IDENT     { $$ = type_class($1); } /* class name: Point p; (T2.3 checks it exists) */
+    | IDENT     { $$ = check_class_type($1, @1.first_line, @1.first_column); } /* class name: Point p; */
     ;
 
     prim_type
@@ -400,8 +407,8 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     | block
     | KW_BREAK ';'
     | KW_CONTINUE ';'
-    | KW_RETURN ';'
-    | KW_RETURN expr ';'
+    | KW_RETURN ';'      { func_return(NULL, @1.first_line, @1.first_column); }
+    | KW_RETURN expr ';' { func_return(&$2, @2.first_line, @2.first_column); }
     ;
 
     // 1 = "I opened a scope", 0 = "I skipped".
@@ -625,31 +632,37 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
 
     /* ======================================================================
     * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
-    * func_def params_opt params param call args_opt args postfix
-    * class_def members_opt member ctor_def
+    * func_def func_head params_opt params call args_opt args postfix
+    * class_def class_head members_opt member attr_def ctor_def ctor_head
     * ====================================================================== */
 
     func_def
-    : type IDENT '(' params_opt ')' block
-    | KW_VOID IDENT '(' params_opt ')' block
+    : func_head block { func_end($1); }
+    ;
+
+    func_head
+    : type IDENT '(' params_opt ')'
+        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); }
+    | KW_VOID IDENT '(' params_opt ')'
+        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); }
     /* M1 (T1.2): bad parameter list; the body is still parsed */
-    | type IDENT '(' error ')' { yyerrok; } block
-    | KW_VOID IDENT '(' error ')' { yyerrok; } block
+    | type IDENT '(' error ')'
+        { yyerrok; $$ = func_begin($1, $2, paramlist_new(), @2.first_line, @2.first_column); }
+    | KW_VOID IDENT '(' error ')'
+        { yyerrok; $$ = func_begin(type_make(T_VOID), $2, paramlist_new(), @2.first_line, @2.first_column); }
     ;
 
     params_opt
-    : %empty
-    | KW_VOID
-    | params
+    : %empty  { $$ = paramlist_new(); }
+    | KW_VOID { $$ = paramlist_new(); }
+    | params  { $$ = $1; }
     ;
 
     params
-    : param
-    | params ',' param
-    ;
-
-    param
     : type IDENT
+        { $$ = paramlist_append(paramlist_new(), $1, $2, @2.first_line, @2.first_column); }
+    | params ',' type IDENT
+        { $$ = paramlist_append($1, $3, $4, @4.first_line, @4.first_column); }
     ;
 
     /* PLACEHOLDER actions by M2 (T2.1) so the typed rules build. Type T_ERROR
@@ -683,8 +696,12 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     ;
 
     class_def
-    : KW_CLASS IDENT '{' members_opt '}'
-    | KW_CLASS IDENT '{' members_opt error '}' { yyerrok; } /* M1 (T1.2) */
+    : class_head members_opt '}'       { class_end($1); }
+    | class_head members_opt error '}' { yyerrok; class_end($1); } /* M1 (T1.2) */
+    ;
+
+    class_head
+    : KW_CLASS IDENT '{' { $$ = class_begin($2, @2.first_line, @2.first_column); }
     ;
 
     members_opt
@@ -693,14 +710,30 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     ;
 
     member
-    : decl
+    : attr_def
     | func_def
     | ctor_def
     ;
 
+    attr_def
+    : type IDENT ';'
+        { attr_declare($1, $2, false, NULL, @2.first_line, @2.first_column); }
+    | type IDENT '=' expr ';'
+        { attr_declare($1, $2, false, &$4, @2.first_line, @2.first_column); }
+    | KW_CONST type IDENT '=' expr ';'
+        { attr_declare($2, $3, true, &$5, @3.first_line, @3.first_column); }
+    | error ';' { yyerrok; } /* M1 (T1.2): skip a broken attribute */
+    ;
+
     ctor_def
-    : IDENT '(' params_opt ')' block
-    | IDENT '(' error ')' { yyerrok; } block /* M1 (T1.2): bad parameter list */
+    : ctor_head block { func_end($1); }
+    ;
+
+    ctor_head
+    : IDENT '(' params_opt ')'
+        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); }
+    | IDENT '(' error ')' /* M1 (T1.2): bad parameter list */
+        { yyerrok; $$ = ctor_begin($1, paramlist_new(), @1.first_line, @1.first_column); }
     ;
 
 %%
