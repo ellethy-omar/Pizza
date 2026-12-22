@@ -3,6 +3,7 @@
 #   make          build ./pizza
 #   make test     build, then run every test suite in tests/
 #   make unit     build and run the unit tests in tests/unit/
+#   make gui      build, then start the GUI at http://localhost:3000 (needs Node)
 #   make clean    remove build/ and ./pizza
 #
 # Everything generated goes to build/, except ./pizza itself. Each .c file is
@@ -96,11 +97,14 @@ unit: $(UNIT_BINS)
 test: $(TARGET) unit
 	bash tests/run_tests.sh ./$(TARGET)
 
+gui: $(TARGET)
+	node gui/server.js
+
 clean:
 	rm -rf $(BUILD)
 	rm -f $(TARGET) $(TARGET).exe
 
 -include $(OBJECTS:.o=.d) $(UNIT_BINS:=.d)
 
-.PHONY: all test unit clean
+.PHONY: all test unit gui clean
 .SECONDARY:

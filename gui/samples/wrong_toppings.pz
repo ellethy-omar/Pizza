@@ -1,0 +1,12 @@
+// The baker will not like this
+recipe Pizza {
+    ranch price;
+    ranch half() { voila my.price / 2.0; }
+}
+
+Pizza p = bake Pizza();
+mozzarella slices = "eight";
+mozzarella each = slices / 0;
+p.topping = 3;
+ranch h = p.half(2);
+{ oven spare = hot; }

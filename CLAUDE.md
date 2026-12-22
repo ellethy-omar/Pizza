@@ -24,6 +24,11 @@ src/common/           used by every stage
   memoryAllocation.*  checked allocation
 tests/run_tests.sh    suites: lexer valid invalid syntax semantic quads cli
 tests/unit/           one C test per module
+gui/                  web GUI (Node, no packages); runs ./pizza as a black box, no tests
+  server.js           serves the page; POST /compile runs ./pizza and returns JSON
+  parseReport.js      report text and --tokens text -> objects
+  samples/            programs shown as buttons
+  public/             the page: app.js (behaviour), highlight.js, baker.js (drawing), style.css, fonts/
 docs/                 Phase2-Document.md (.pdf is built from it), work division, member notes
 docs/menus/           pictures only
 ```
@@ -36,6 +41,7 @@ Generated, not in git: `build/` (parser, lexer, objects, unit test binaries) and
 Flex and Bison are not on the Windows PATH on this machine; build inside WSL.
 
 - `make`, `make unit`, `make test`, `make clean`
+- `make gui` (inside WSL, or `wsl make gui` from Windows), then open http://localhost:3000
 - `bash tests/run_tests.sh ./pizza --update` rewrites the golden files; review the diff
 
 ## Conventions
@@ -45,4 +51,5 @@ Flex and Bison are not on the Windows PATH on this machine; build inside WSL.
 - Allocate with `xmalloc`/`xrealloc`/`xstrdup`/`grow_array`, not `malloc`/`strdup` directly.
 - Include headers by name (`"diag.h"`); the Makefile puts every source folder on the include path.
 - A new `.c` in an existing source folder is built automatically. A new folder goes in `SRC_DIRS`; a new unit test goes in `UNIT_TESTS` with the objects it links.
+- The GUI reads the printed report: a change to the output format in `main.c`, `quad.c`, `symtab.c` or `diag.c` needs the same change in `gui/parseReport.js`; a new keyword also goes in `gui/public/highlight.js`.
 - Tests are named by owner: `m1_*` to `m4_*`.

@@ -1,0 +1,8 @@
+// Works, but something is left over
+mozzarella guests = 6;
+mozzarella pizzas = guests / 2;
+
+{
+    mozzarella napkins = 12;
+    pizzas = pizzas + 1;
+}

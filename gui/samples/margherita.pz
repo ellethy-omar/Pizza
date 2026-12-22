@@ -1,0 +1,23 @@
+// Tonight's order
+secretSauce mozzarella MAX = 8;
+
+recipe Pizza {
+    ranch price;
+    mozzarella slices;
+    Pizza(ranch p, mozzarella s) {
+        my.price = p;
+        my.slices = s;
+    }
+    ranch perSlice() { voila my.price / my.slices; }
+}
+
+Pizza margherita = bake Pizza(9.5, MAX);
+ranch bill = 0.0;
+
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    bill = bill + margherita.perSlice();
+}
+
+taste (bill > 3.0) {
+    margherita.price = 8.0;
+}

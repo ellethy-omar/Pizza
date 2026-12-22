@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizza compiler</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+<h1>Pizza compiler</h1>
+<div class="files" id="files" role="group" aria-label="Programs"></div>
+<div class="actions">
+<button type="button" class="step" id="step">Next stage</button>
+<button type="button" class="bake" id="bake" title="Ctrl+Enter">Bake it</button>
+</div>
+</header>
+
+<section class="kitchen" id="kitchen" aria-label="Kitchen">
+<div class="scene">
+<div class="baker" id="baker"></div>
+<div class="middle">
+<div class="bubble" aria-live="polite">
+<svg viewBox="0 0 34 40" width="34" height="40" aria-hidden="true"><path d="M34 2 L2 34 L34 30 Z" fill="#ffffff"></path></svg>
+<p class="quip" id="quip"></p>
+<p class="under" id="under"></p>
+</div>
+<div class="counter"><svg viewBox="0 0 520 150" width="100%" aria-hidden="true">
+<rect x="0" y="120" width="520" height="14" rx="3" fill="#b9793c"></rect><rect x="0" y="128" width="520" height="6" fill="#8a5626"></rect>
+<g><rect x="24" y="52" width="62" height="68" rx="10" fill="#d42a20"></rect><rect x="70" y="52" width="16" height="68" rx="8" fill="#a91c14"></rect><rect x="30" y="38" width="50" height="16" rx="4" fill="#f0e4d0"></rect><rect x="24" y="74" width="62" height="24" fill="#ffffff"></rect><circle cx="55" cy="86" r="8" fill="#d42a20"></circle></g>
+<g><path d="M118 120 V76 C118 66 128 62 130 52 V22 H148 V52 C150 62 160 66 160 76 V120 Z" fill="#a8b53a"></path><path d="M148 52 C150 62 160 66 160 76 V120 H148 Z" fill="#84902a"></path><rect x="128" y="12" width="22" height="12" rx="3" fill="#6b3d1c"></rect></g>
+<g><path d="M196 120 L190 72 H246 L240 120 Z" fill="#e58a5c"></path><path d="M228 72 H246 L240 120 H226 Z" fill="#c4683c"></path><g fill="#4f9d4a"><ellipse cx="204" cy="58" rx="15" ry="11"></ellipse><ellipse cx="230" cy="54" rx="16" ry="12"></ellipse><ellipse cx="217" cy="38" rx="14" ry="12"></ellipse></g><g fill="#34773a"><ellipse cx="238" cy="62" rx="11" ry="8"></ellipse><ellipse cx="212" cy="64" rx="11" ry="8"></ellipse></g></g>
+<g><path d="M280 120 C268 84 286 70 300 66 H336 C350 70 368 84 356 120 Z" fill="#f6ead2"></path><path d="M336 66 C350 70 368 84 356 120 H334 C346 96 344 78 336 66 Z" fill="#dccdae"></path><path d="M298 66 C292 54 344 54 338 66 Z" fill="#cbb99c"></path></g>
+<g><ellipse cx="420" cy="104" rx="44" ry="16" fill="#ffd977"></ellipse><path d="M376 104 V92 C376 82 464 82 464 92 V104 Z" fill="#ffd977"></path><ellipse cx="420" cy="90" rx="44" ry="13" fill="#ffe9ad"></ellipse><g fill="#e0b04a"><ellipse cx="404" cy="90" rx="7" ry="3"></ellipse><ellipse cx="430" cy="94" rx="8" ry="3"></ellipse><ellipse cx="440" cy="86" rx="5" ry="2"></ellipse></g></g>
+</svg></div>
+</div>
+<div class="oven"><svg viewBox="0 0 320 340" width="100%" aria-hidden="true">
+<rect x="112" y="0" width="96" height="70" fill="#8f3420"></rect><rect x="172" y="0" width="36" height="70" fill="#742615"></rect>
+<path d="M6 340 V186 C6 92 76 34 160 34 C244 34 314 92 314 186 V340 Z" fill="#c4553a"></path>
+<path d="M236 58 C284 84 314 130 314 186 V340 H262 V186 C262 134 254 92 236 58 Z" fill="#a5412a"></path>
+<g fill="none" stroke="#8f3420" stroke-width="4"><path d="M14 150 H66 M254 150 H306 M8 200 H58 M262 200 H312 M6 250 H58 M262 250 H314 M38 200 V250 M286 200 V250 M46 104 L78 128 M274 104 L242 128 M104 50 L118 84 M216 50 L202 84 M160 36 V72 M36 250 V300 M284 250 V300 M6 300 H314"></path></g>
+<path d="M62 292 V200 C62 142 106 104 160 104 C214 104 258 142 258 200 V292 Z" fill="#e58a5c"></path>
+<path d="M80 292 V202 C80 154 116 122 160 122 C204 122 240 154 240 202 V292 Z" fill="#2b0b0a"></path>
+<g id="bigFire"><path d="M84 292 C70 236 98 226 98 176 C122 196 122 214 124 226 C132 190 150 176 146 132 C182 166 176 204 184 224 C190 206 196 196 206 184 C208 226 250 240 236 292 Z" fill="#ff7a1f"></path><path d="M106 292 C100 256 122 250 122 224 C138 238 138 250 142 256 C148 232 160 222 158 194 C182 220 176 244 182 256 C188 246 192 242 198 236 C198 258 220 268 212 292 Z" fill="#ffd24a"></path></g>
+<g id="smallFire"><path d="M98 292 C90 262 110 254 110 232 C126 246 126 256 130 262 C136 244 150 234 148 210 C172 232 168 252 176 262 C182 252 188 248 194 240 C196 262 228 268 220 292 Z" fill="#ff7a1f"></path><path d="M120 292 C116 274 130 270 132 256 C144 266 142 272 148 276 C152 264 160 258 160 246 C174 260 170 270 176 278 C182 272 184 270 190 266 C190 278 204 282 200 292 Z" fill="#ffd24a"></path></g>
+<rect x="50" y="290" width="220" height="16" rx="4" fill="#f0e4d0"></rect><rect x="50" y="300" width="220" height="6" fill="#cbb99c"></rect>
+</svg></div>
+</div>
+<div class="shelf"><div class="stages">
+<button type="button" class="stage" data-stage="lexer" data-tab="tokens">
+<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="4" y="30" width="40" height="8" rx="3" fill="#b9793c"></rect><circle cx="14" cy="21" r="9" fill="#d42a20"></circle><circle cx="14" cy="21" r="5" fill="#ff8b75"></circle><circle cx="34" cy="21" r="9" fill="#d42a20"></circle><circle cx="34" cy="21" r="5" fill="#ff8b75"></circle></svg>
+<span class="stage-text"><span class="stage-name">Lexer</span><span>Chops the source</span><span class="stage-say"></span></span>
+</button>
+<button type="button" class="stage" data-stage="parser" data-tab="errors">
+<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><ellipse cx="24" cy="28" rx="21" ry="13" fill="#e3bd74"></ellipse><ellipse cx="24" cy="25" rx="21" ry="13" fill="#f6dfae"></ellipse><ellipse cx="24" cy="25" rx="14" ry="8" fill="#ecce93"></ellipse></svg>
+<span class="stage-text"><span class="stage-name">Parser</span><span>Shapes the dough</span><span class="stage-say"></span></span>
+</button>
+<button type="button" class="stage" data-stage="semantic" data-tab="errors">
+<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M6 26 H36 C36 38 28 42 21 42 C14 42 6 38 6 26 Z" fill="#8f9ea1"></path><ellipse cx="21" cy="26" rx="15" ry="5" fill="#d42a20"></ellipse><path d="M24 26 L42 6" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"></path></svg>
+<span class="stage-text"><span class="stage-name">Semantic checks</span><span>Tastes everything</span><span class="stage-say"></span></span>
+</button>
+<button type="button" class="stage" data-stage="symbols" data-tab="symbols">
+<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="11" y="14" width="26" height="29" rx="5" fill="#a8b53a"></rect><rect x="13" y="6" width="22" height="8" rx="2" fill="#6b3d1c"></rect><rect x="11" y="22" width="26" height="12" fill="#ffffff"></rect><path d="M16 28 H32" stroke="#2a1512" stroke-width="3"></path></svg>
+<span class="stage-text"><span class="stage-name">Symbol table</span><span>Labels the jars</span><span class="stage-say"></span></span>
+</button>
+<button type="button" class="stage" data-stage="quads" data-tab="quads">
+<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#c97b2a"></circle><circle cx="24" cy="24" r="15" fill="#ffd977"></circle><g fill="#c22318"><circle cx="18" cy="19" r="3.5"></circle><circle cx="30" cy="20" r="3.5"></circle><circle cx="24" cy="31" r="3.5"></circle></g></svg>
+<span class="stage-text"><span class="stage-name">Quadruples</span><span>Out of the oven</span><span class="stage-say"></span></span>
+</button>
+</div></div>
+</section>
+
+<main>
+<section class="panel source" aria-label="Source code">
+<div class="panel-head"><h2 id="fileName"></h2><span id="lineCount"></span></div>
+<div class="editor">
+<div class="gutter" aria-hidden="true"><div id="numbers"></div></div>
+<div class="pane">
+<div class="lines" id="lines" aria-hidden="true"></div>
+<textarea id="source" aria-label="Pizza source code" aria-describedby="editorHelp" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+</div>
+</div>
+<p class="hidden" id="editorHelp">Tab inserts spaces. Press Escape and then Tab to leave the editor. Control and Enter bakes the program.</p>
+</section>
+
+<section class="panel output" aria-label="Compiler output">
+<div class="tabs">
+<button type="button" data-tab="quads">Quadruples</button>
+<button type="button" data-tab="errors">Errors</button>
+<button type="button" data-tab="symbols">Symbol table</button>
+<button type="button" data-tab="tokens">Tokens</button>
+<button type="button" class="copy" id="copy" hidden>Copy quads</button>
+</div>
+<div class="view" id="view"></div>
+</section>
+</main>
+
+<script src="baker.js"></script>
+<script src="highlight.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 *.jpg binary
 *.jpeg binary
 *.png binary
+*.woff2 binary
 # must keep CRLF: tests Windows line endings
 tests/lexer/crlf.pz -text
 # raw bytes / CR / BOM must survive checkout byte-for-byte
