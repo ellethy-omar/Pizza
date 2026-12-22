@@ -484,22 +484,22 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     type
     : prim_type { $$ = $1; }
-    | IDENT     { $$ = check_class_type($1, @1.first_line, @1.first_column); } /* class name: Point p; */
+    | IDENT { $$ = check_class_type($1, @1.first_line, @1.first_column); } /* class name: Point p; */
     ;
 
     prim_type
-    : KW_INT    { $$ = type_make(T_INT); }
-    | KW_FLOAT  { $$ = type_make(T_FLOAT); }
-    | KW_BOOL   { $$ = type_make(T_BOOL); }
-    | KW_CHAR   { $$ = type_make(T_CHAR); }
+    : KW_INT { $$ = type_make(T_INT); }
+    | KW_FLOAT { $$ = type_make(T_FLOAT); }
+    | KW_BOOL { $$ = type_make(T_BOOL); }
+    | KW_CHAR { $$ = type_make(T_CHAR); }
     | KW_STRING { $$ = type_make(T_STRING); }
     ;
 
     decl
-    : type IDENT ';'                   { declare($1, $2, @2, false, NULL); }
-    | type IDENT '=' expr ';'          { declare($1, $2, @2, false, &$4); }
+    : type IDENT ';' { declare($1, $2, @2, false, NULL); }
+    | type IDENT '=' expr ';' { declare($1, $2, @2, false, &$4); }
     | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); } /* constants need an initializer */
-    | error ';' { yyerrok; }           /* M1 (T1.2): skip a broken declaration or statement */
+    | error ';' { yyerrok; } /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
     /* ======================================================================
@@ -508,34 +508,34 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     * ====================================================================== */
 
     /* Each operator: type check + one quad into a new temp (helpers above).
-     * @2 / @1 is the operator's position, used in error messages. */
+    * @2 / @1 is the operator's position, used in error messages. */
     expr
-    : expr OR expr  { $$ = binary_op("OR",  "||", OP_LOGIC,    $1, $3, @2); }
-    | expr AND expr { $$ = binary_op("AND", "&&", OP_LOGIC,    $1, $3, @2); }
-    | expr EQ expr  { $$ = binary_op("EQ",  "==", OP_EQUALITY, $1, $3, @2); }
-    | expr NE expr  { $$ = binary_op("NE",  "!=", OP_EQUALITY, $1, $3, @2); }
-    | expr '<' expr { $$ = binary_op("LT",  "<",  OP_RELATION, $1, $3, @2); }
-    | expr '>' expr { $$ = binary_op("GT",  ">",  OP_RELATION, $1, $3, @2); }
-    | expr LE expr  { $$ = binary_op("LE",  "<=", OP_RELATION, $1, $3, @2); }
-    | expr GE expr  { $$ = binary_op("GE",  ">=", OP_RELATION, $1, $3, @2); }
-    | expr '+' expr { $$ = binary_op("ADD", "+",  OP_ARITH,    $1, $3, @2); }
-    | expr '-' expr { $$ = binary_op("SUB", "-",  OP_ARITH,    $1, $3, @2); }
-    | expr '*' expr { $$ = binary_op("MUL", "*",  OP_ARITH,    $1, $3, @2); }
-    | expr '/' expr { $$ = binary_op("DIV", "/",  OP_ARITH,    $1, $3, @2); }
-    | expr '%' expr { $$ = binary_op("MOD", "%",  OP_MOD,      $1, $3, @2); }
+    : expr OR expr { $$ = binary_op("OR", "||", OP_LOGIC, $1, $3, @2); }
+    | expr AND expr { $$ = binary_op("AND", "&&", OP_LOGIC, $1, $3, @2); }
+    | expr EQ expr { $$ = binary_op("EQ", "==", OP_EQUALITY, $1, $3, @2); }
+    | expr NE expr { $$ = binary_op("NE", "!=", OP_EQUALITY, $1, $3, @2); }
+    | expr '<' expr { $$ = binary_op("LT", "<", OP_RELATION, $1, $3, @2); }
+    | expr '>' expr { $$ = binary_op("GT", ">", OP_RELATION, $1, $3, @2); }
+    | expr LE expr { $$ = binary_op("LE", "<=", OP_RELATION, $1, $3, @2); }
+    | expr GE expr { $$ = binary_op("GE", ">=", OP_RELATION, $1, $3, @2); }
+    | expr '+' expr { $$ = binary_op("ADD", "+", OP_ARITH, $1, $3, @2); }
+    | expr '-' expr { $$ = binary_op("SUB", "-", OP_ARITH, $1, $3, @2); }
+    | expr '*' expr { $$ = binary_op("MUL", "*", OP_ARITH, $1, $3, @2); }
+    | expr '/' expr { $$ = binary_op("DIV", "/", OP_ARITH, $1, $3, @2); }
+    | expr '%' expr { $$ = binary_op("MOD", "%", OP_MOD, $1, $3, @2); }
     | '-' expr %prec UMINUS { $$ = unary_op("NEG", "-", $2, @1); }
-    | '!' expr              { $$ = unary_op("NOT", "!", $2, @1); }
+    | '!' expr { $$ = unary_op("NOT", "!", $2, @1); }
     | literal { $$ = $1; }
     | postfix { $$ = $1; }
     ;
 
     /* A literal needs no quad: its place is its own text, e.g. ASSIGN 5, , x */
     literal
-    : INT_LIT    { $$ = expr_attr(type_make(T_INT),    lit_int($1)); }
-    | FLOAT_LIT  { $$ = expr_attr(type_make(T_FLOAT),  lit_float($1)); }
-    | CHAR_LIT   { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
+    : INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int($1)); }
+    | FLOAT_LIT { $$ = expr_attr(type_make(T_FLOAT), lit_float($1)); }
+    | CHAR_LIT { $$ = expr_attr(type_make(T_CHAR), lit_char($1)); }
     | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT   { $$ = expr_attr(type_make(T_BOOL),   xstrdup($1 ? "true" : "false")); }
+    | BOOL_LIT { $$ = expr_attr(type_make(T_BOOL), xstrdup($1 ? "true" : "false")); }
     ;
 
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
@@ -579,7 +579,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].next);
     }
     }
-    | KW_RETURN ';'      { func_return(NULL, @1.first_line, @1.first_column); }
+    | KW_RETURN ';' { func_return(NULL, @1.first_line, @1.first_column); }
     | KW_RETURN expr ';' { func_return(&$2, @2.first_line, @2.first_column); }
     ;
 
@@ -664,6 +664,8 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     $<sval>$ = label;
     quad_emit("LABEL", NULL, NULL, $1);
     }
+    | KW_IF '(' error block /* missing ')' */
+        { $$ = new_label(); }
     ;
 
     if_stmt
@@ -687,6 +689,9 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_emit("LABEL", NULL, NULL, $1);
 
     }
+    |
+    // detect not closing a )
+    KW_IF '(' error block
     ;
 
     start_while
@@ -816,11 +821,11 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     *   Constant labels also allow jump tables and duplicate-case detection.
     */
     case_const
-    : INT_LIT     { $$ = expr_attr(type_make(T_INT),    lit_int($1)); }
-    | CHAR_LIT    { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
-    | STRING_LIT  { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT    { $$ = expr_attr(type_make(T_BOOL),   xstrdup($1 ? "true" : "false")); }
-    | '-' INT_LIT { $$ = expr_attr(type_make(T_INT),    lit_int(-$2)); }
+    : INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int($1)); }
+    | CHAR_LIT { $$ = expr_attr(type_make(T_CHAR), lit_char($1)); }
+    | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
+    | BOOL_LIT { $$ = expr_attr(type_make(T_BOOL), xstrdup($1 ? "true" : "false")); }
+    | '-' INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int(-$2)); }
     ;
 
     // statement contains the break keyword
@@ -837,15 +842,15 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_emit("LABEL", NULL, NULL, label);
     Type subject = loop_stack[loop_count - 1].subject_type;
     if (!type_is_error(subject) && !type_equal(subject, $2.type))
-        diag_error(D_SEMANTIC, @2.first_line, @2.first_column,
-                   "case %s is %s but the menu tests %s",
-                   $2.place, type_name($2.type), type_name(subject));
+    diag_error(D_SEMANTIC, @2.first_line, @2.first_column,
+    "case %s is %s but the menu tests %s",
+    $2.place, type_name($2.type), type_name(subject));
     /* duplicate check: only this switch's cases, before adding the new one */
     for (int i = loop_stack[loop_count - 1].first_case; i < case_count; i++) {
-        if (strcmp(case_list[i].value, $2.place) == 0) {
-            diag_error(D_SEMANTIC, @2.first_line, @2.first_column, "duplicate case %s", $2.place);
-            break;
-        }
+    if (strcmp(case_list[i].value, $2.place) == 0) {
+    diag_error(D_SEMANTIC, @2.first_line, @2.first_column, "duplicate case %s", $2.place);
+    break;
+    }
     }
     case_add($2.place, label);
     }case_body
@@ -961,9 +966,9 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     ;
 
     params_opt
-    : %empty  { $$ = paramlist_new(); }
+    : %empty { $$ = paramlist_new(); }
     | KW_VOID { $$ = paramlist_new(); }
-    | params  { $$ = $1; }
+    | params { $$ = $1; }
     ;
 
     params
@@ -975,32 +980,32 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     /* Plain calls: M1 (T1.9), see function_call() in calls.h. Method calls: M4. */
     call
-    : IDENT '(' args_opt ')'               { $$ = function_call($1, $3, @1.first_line, @1.first_column); }
-    | postfix '.' IDENT '(' args_opt ')'   { $$ = method_call($1, $3, $5, @3.first_line, @3.first_column); }
+    : IDENT '(' args_opt ')' { $$ = function_call($1, $3, @1.first_line, @1.first_column); }
+    | postfix '.' IDENT '(' args_opt ')' { $$ = method_call($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 
     /* The arguments in order, as an ArgList of {type, place}. Complete. */
     args_opt
     : %empty { $$ = arglist_new(); }
-    | args   { $$ = $1; }
+    | args { $$ = $1; }
     ;
 
     args
-    : expr          { $$ = arglist_append(arglist_new(), $1); }
+    : expr { $$ = arglist_append(arglist_new(), $1); }
     | args ',' expr { $$ = arglist_append($1, $3); }
     ;
 
     postfix
-    : IDENT                         { $$ = name_value($1, @1.first_line, @1.first_column); }
-    | KW_THIS                       { $$ = this_value(@1.first_line, @1.first_column); }
-    | call                          { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
-    | postfix '.' IDENT             { $$ = member_read($1, $3, @3.first_line, @3.first_column); }
+    : IDENT { $$ = name_value($1, @1.first_line, @1.first_column); }
+    | KW_THIS { $$ = this_value(@1.first_line, @1.first_column); }
+    | call { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
+    | postfix '.' IDENT { $$ = member_read($1, $3, @3.first_line, @3.first_column); }
     | KW_NEW IDENT '(' args_opt ')' { $$ = object_new($2, $4, @2.first_line, @2.first_column); }
-    | '(' expr ')'                  { $$ = $2; }
+    | '(' expr ')' { $$ = $2; }
     ;
 
     class_def
-    : class_head members_opt '}'       { class_end($1); }
+    : class_head members_opt '}' { class_end($1); }
     | class_head members_opt error '}' { yyerrok; class_end($1); } /* M1 (T1.2) */
     ;
 
@@ -1040,65 +1045,65 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
         { yyerrok; $$ = ctor_begin($1, paramlist_new(), @1.first_line, @1.first_column); }
     ;
 
-%%
+    %%
 
-/* ======================================================================
- * SYNTAX ERROR REPORTING (owner: M1, tasks T1.2 and T1.3)
- *
- * Every syntax error is recorded through diag_error(D_SYNTAX, ...) and
- * turns quadruple output off (a program with syntax errors has no
- * meaningful code). At most one syntax error is reported per line, so a
- * recovery that resynchronizes on the same line does not add noise.
- * ====================================================================== */
+    /* ======================================================================
+    * SYNTAX ERROR REPORTING (owner: M1, tasks T1.2 and T1.3)
+    *
+    * Every syntax error is recorded through diag_error(D_SYNTAX, ...) and
+    * turns quadruple output off (a program with syntax errors has no
+    * meaningful code). At most one syntax error is reported per line, so a
+    * recovery that resynchronizes on the same line does not add noise.
+    * ====================================================================== */
 
-extern char *yytext;
+    extern char *yytext;
 
-#define LEXEME_MAX 32   /* longest lexeme quoted in a message */
+    #define LEXEME_MAX 32   /* longest lexeme quoted in a message */
 
-/* Display name of a grammar symbol: 'taste', identifier, ';', end of file. */
-static const char *symbol_display(yysymbol_kind_t kind)
-{
+    /* Display name of a grammar symbol: 'taste', identifier, ';', end of file. */
+    static const char *symbol_display(yysymbol_kind_t kind)
+        {
     if (kind == YYSYMBOL_YYEOF)
-        return "end of file";
+    return "end of file";
     if (kind == YYSYMBOL_YYUNDEF)
-        return "invalid token";
+    return "invalid token";
     const char *name = yysymbol_name(kind);
     const char *shown = token_display_name(name);
     return shown ? shown : name;   /* single characters are already ';' */
-}
+    }
 
-/* Called by Bison for every syntax error (parse.error custom). */
-static int yyreport_syntax_error(const yypcontext_t *ctx)
-{
+    /* Called by Bison for every syntax error (parse.error custom). */
+    static int yyreport_syntax_error(const yypcontext_t *ctx)
+        {
     const YYLTYPE *loc = yypcontext_location(ctx);
     int line = loc->first_line;
     int col = loc->first_column;
 
     quad_disable();
     if (diag_has(D_SYNTAX, line))   /* one report per line */
-        return 0;
+    return 0;
 
     char msg[512];
     int n = 0;
     yysymbol_kind_t bad = yypcontext_token(ctx);
 
     if (bad == YYSYMBOL_YYEMPTY)
-        n = snprintf(msg, sizeof msg, "unexpected input");
+    n = snprintf(msg, sizeof msg, "unexpected input");
     else
     {
-        n = snprintf(msg, sizeof msg, "unexpected %s", symbol_display(bad));
-        /* Quote what was written for names and literals: identifier 'foo' */
-        if (bad == YYSYMBOL_IDENT || bad == YYSYMBOL_INT_LIT || bad == YYSYMBOL_FLOAT_LIT ||
-            bad == YYSYMBOL_CHAR_LIT || bad == YYSYMBOL_STRING_LIT || bad == YYSYMBOL_BOOL_LIT)
-        {
-            int len = (int)strlen(yytext);
-            if (bad == YYSYMBOL_IDENT)
-                n += snprintf(msg + n, sizeof msg - (size_t)n, " '%.*s%s'",
-                              LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
-            else
-                n += snprintf(msg + n, sizeof msg - (size_t)n, " %.*s%s",
-                              LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
-        }
+    n = snprintf(msg, sizeof msg, "unexpected %s", symbol_display(bad));
+    /* Quote what was written for names and literals: identifier 'foo' */
+    if (bad == YYSYMBOL_IDENT || bad == YYSYMBOL_INT_LIT || bad == YYSYMBOL_FLOAT_LIT ||
+    bad == YYSYMBOL_CHAR_LIT || bad == YYSYMBOL_STRING_LIT || bad == YYSYMBOL_BOOL_LIT)
+    {
+    int len = (int)strlen(yytext);
+    if (bad == YYSYMBOL_IDENT)
+    n += snprintf(msg + n, sizeof msg - (size_t)n, " '%.*s%s'",
+    LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
+    else
+    n += snprintf(msg + n, sizeof msg - (size_t)n, " %.*s%s",
+    LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
+    }
     }
 
     /* "expecting A, B or C", only when the list is short enough to help */
@@ -1106,19 +1111,19 @@ static int yyreport_syntax_error(const yypcontext_t *ctx)
     yysymbol_kind_t expected[EXPECTED_MAX];
     int count = yypcontext_expected_tokens(ctx, expected, EXPECTED_MAX);
     if (count < 0)
-        return count;   /* YYENOMEM */
+    return count;   /* YYENOMEM */
     for (int i = 0; i < count && n < (int)sizeof msg; i++)
-        n += snprintf(msg + n, sizeof msg - (size_t)n, "%s%s",
-                      i == 0 ? ", expecting " : (i == count - 1 ? " or " : ", "),
-                      symbol_display(expected[i]));
+    n += snprintf(msg + n, sizeof msg - (size_t)n, "%s%s",
+    i == 0 ? ", expecting " : (i == count - 1 ? " or " : ", "),
+    symbol_display(expected[i]));
 
     diag_error(D_SYNTAX, line, col, "%s", msg);
     return 0;
-}
+    }
 
-/* Bison still calls yyerror for internal failures, e.g. "memory exhausted". */
-void yyerror(const char *msg)
-{
+    /* Bison still calls yyerror for internal failures, e.g. "memory exhausted". */
+    void yyerror(const char *msg)
+        {
     quad_disable();
     diag_error(D_SYNTAX, yylloc.first_line, yylloc.first_column, "%s", msg);
-}
+    }
