@@ -34,7 +34,7 @@ gui/                  web GUI (Node, no packages); runs ./pizza as a black box, 
   samples/            programs shown as buttons
   public/             the page: app.js (behaviour), highlight.js, baker.js (drawing), style.css, fonts/
 docs/                 Phase2-Document.md (.pdf is built from it), work division, member notes
-docs/menus/           pictures only
+docs/menus/           pictures only; BEATZA.ico is the team logo (cover of the document)
 ```
 
 Dependencies go one way: frontend -> semantic -> ir -> common.

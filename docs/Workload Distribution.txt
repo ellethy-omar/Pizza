@@ -15,3 +15,26 @@ Seif Eldin Mohamed 1220325 - Control flow and blocks
 Hazem Yasser 1220007 - Functions, classes and objects
   parser.y section D: functions, parameters, calls, classes, attributes,
   methods, constructors, object creation (bake), member access (.), tests, docs.
+
+
+Pizza Language Phase 2 Workload Distribution
+
+Omar Gamal 1220017 - Error handling, function calls, tooling and integration
+  diag, calls, tokens, main.c, Makefile: error and warning reporting, syntax error
+  recovery and messages, function calls and argument checks, report output,
+  test runner, web interface (gui/), tests, Phase 2 document, integration.
+
+AbdelRahman Mohamed 1220127 - Types, quadruples and expressions
+  types, quad, vars, expr, parser.y sections A and B: type rules, quadruple module,
+  declarations, expressions, assignment, use before initialization,
+  merging of parser.y, tests, docs.
+
+Seif Eldin Mohamed 1220325 - Symbol table and control flow
+  symtab, control, parser.y section C: symbol table, scopes, unused variables,
+  quadruples and checks for if-else, while, repeat-until, for, switch,
+  break and continue, tests, docs.
+
+Hazem Yasser 1220007 - Functions, classes and objects
+  classes, parser.y section D: functions and return checks, classes, attributes,
+  methods, constructors, object creation (bake), member access (.),
+  method calls, tests, docs.
