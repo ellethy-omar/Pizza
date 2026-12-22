@@ -33,5 +33,6 @@ void class_end(const char *name);
 void class_abandon(void);
 void attr_declare(Type type, const char *name, bool is_const, const ExprAttr *init, int line, int col);
 Type check_class_type(const char *name, int line, int col);
+ExprAttr object_new(const char *name, const ArgList *args, int line, int col);
 
 #endif

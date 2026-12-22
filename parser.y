@@ -692,7 +692,7 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     | KW_THIS                       { $$ = expr_attr(type_error(), strdup("this")); }
     | call                          { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
     | postfix '.' IDENT             { $$ = expr_attr(type_error(), $3); }
-    | KW_NEW IDENT '(' args_opt ')' { $$ = expr_attr(type_error(), $2); }
+    | KW_NEW IDENT '(' args_opt ')' { $$ = object_new($2, $4, @2.first_line, @2.first_column); }
     | '(' expr ')'                  { $$ = $2; }
     ;
 

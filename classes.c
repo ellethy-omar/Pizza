@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "calls.h"
 #include "classes.h"
 #include "diag.h"
 #include "quad.h"
@@ -19,6 +20,7 @@ typedef struct
 static FunctionContext current;
 static const char *current_class = NULL;
 static Symbol *current_class_symbol = NULL;
+static int new_before_ctor_line = 0;
 
 static void *xrealloc(void *old, size_t size)
 {
@@ -134,7 +136,12 @@ char *ctor_begin(const char *name, const ParamList *params, int line, int col)
         diag_error(D_SEMANTIC, line, col, "class '%s' already has a constructor (line %d)",
                    name, old->line);
     else
+    {
         declare_callable(SYM_CTOR, ret, name, params, line, col);
+        if (new_before_ctor_line > 0)
+            diag_error(D_SEMANTIC, line, col, "constructor '%s' must be declared before the object created at line %d",
+                       name, new_before_ctor_line);
+    }
 
     return enter_body(ret, name, params, line, col);
 }
@@ -185,6 +192,7 @@ char *class_begin(char *name, int line, int col)
 
     current_class = name;
     current_class_symbol = cls ? cls : class_lookup(name);
+    new_before_ctor_line = 0;
 
     Scope *members = scope_enter(SC_CLASS, name);
     if (cls != NULL)
@@ -237,4 +245,42 @@ Type check_class_type(const char *name, int line, int col)
         return type_class(name);
     diag_error(D_SEMANTIC, line, col, "'%s' is not a declared class", name);
     return type_error();
+}
+
+static Symbol *find_constructor(Symbol *cls)
+{
+    Symbol *member = class_member(cls, cls->name);
+    return member != NULL && member->kind == SYM_CTOR ? member : NULL;
+}
+
+ExprAttr object_new(const char *name, const ArgList *args, int line, int col)
+{
+    Type type = check_class_type(name, line, col);
+    if (type_is_error(type))
+        return expr_error();
+
+    Symbol *cls = find_class(name);
+    Symbol *ctor = find_constructor(cls);
+    char *object = new_temp();
+    quad_emit("NEW", name, NULL, object);
+
+    if (ctor != NULL)
+    {
+        if (diag_count(D_SYNTAX) == 0)
+            check_call_args(ctor, args, line, col);
+        size_t size = 2 * strlen(name) + 2;
+        char *label = xrealloc(NULL, size);
+        snprintf(label, size, "%s.%s", name, name);
+        emit_call(label, object, args, ctor->type);
+        free(label);
+    }
+    else if (args->count > 0)
+    {
+        if (diag_count(D_SYNTAX) == 0)
+            diag_error(D_SEMANTIC, line, col, "no constructor is declared for class '%s', so it takes no arguments", name);
+    }
+    else if (cls == current_class_symbol)
+        new_before_ctor_line = line;
+
+    return expr_attr(type, object);
 }
