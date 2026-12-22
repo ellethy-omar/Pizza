@@ -1,0 +1,4 @@
+Semantic error at line 3, column 20: 'i' is not declared
+Warning at line 4: 'unused' declared but never used
+Warning at line 5: 'a' declared but never used
+Semantic error at line 5, column 32: 'a' is already declared in this scope (line 5)

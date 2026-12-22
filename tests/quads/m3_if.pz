@@ -1,0 +1,7 @@
+// M3: if, if-else, else-if chain
+mozzarella x = 1;
+taste (x > 0) { mozzarella a = 1; }
+taste (x > 0) { mozzarella a = 2; } otherwise { mozzarella a = 3; }
+taste (x == 1) { mozzarella a = 4; }
+otherwise taste (x == 2) { mozzarella a = 5; }
+otherwise { mozzarella a = 6; }

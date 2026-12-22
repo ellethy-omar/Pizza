@@ -1,0 +1,13 @@
+mozzarella x = 1;
+enough;
+skip;
+taste (x) { }
+knead (x + 1) { }
+stir { } until (2.5);
+slice (x = 0; x; x = x + 1) { }
+menu (x) {
+    dish 1: skip;
+    dish 1: enough;
+    dish 'a': enough;
+}
+knead (y) { enough; }
