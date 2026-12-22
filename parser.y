@@ -382,11 +382,12 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
     assignment
     : lvalue '=' expr
+    | postfix '.' IDENT '=' expr
+        { member_assign($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 
     lvalue
     : IDENT
-    | postfix '.' IDENT /* obj.attr = ... (needs M4's real postfix) */
     ;
 
     /* ======================================================================
@@ -666,12 +667,11 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
         { $$ = paramlist_append($1, $3, $4, @4.first_line, @4.first_column); }
     ;
 
-    /* PLACEHOLDER actions by M2 (T2.1) so the typed rules build. Type T_ERROR
-     * keeps later checks quiet until the real actions replace them:
-     * plain calls M1 (T1.9), method calls M4 (T4.5). */
+    /* PLACEHOLDER action by M2 (T2.1) for plain calls. Type T_ERROR keeps
+     * later checks quiet until M1 (T1.9) replaces it. */
     call
     : IDENT '(' args_opt ')'               { $$ = expr_attr(type_error(), $1); }
-    | postfix '.' IDENT '(' args_opt ')'   { $$ = expr_attr(type_error(), $3); }
+    | postfix '.' IDENT '(' args_opt ')'   { $$ = method_call($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 
     /* The arguments in order, as an ArgList of {type, place}. Complete. */
@@ -685,14 +685,12 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     | args ',' expr { $$ = arglist_append($1, $3); }
     ;
 
-    /* PLACEHOLDER actions by M2 (T2.1), except '(' expr ')', which is complete.
-     * M4 (T4.4, T4.5) replaces them; postfix : IDENT calls M2's use_variable (T2.6). */
     postfix
-    : IDENT                         { $$ = expr_attr(type_error(), $1); }
-    | KW_THIS                       { $$ = expr_attr(type_error(), strdup("this")); }
+    : IDENT                         { $$ = name_value($1, @1.first_line, @1.first_column); }
+    | KW_THIS                       { $$ = this_value(@1.first_line, @1.first_column); }
     | call                          { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
-    | postfix '.' IDENT             { $$ = expr_attr(type_error(), $3); }
-    | KW_NEW IDENT '(' args_opt ')' { $$ = expr_attr(type_error(), $2); }
+    | postfix '.' IDENT             { $$ = member_read($1, $3, @3.first_line, @3.first_column); }
+    | KW_NEW IDENT '(' args_opt ')' { $$ = object_new($2, $4, @2.first_line, @2.first_column); }
     | '(' expr ')'                  { $$ = $2; }
     ;
 

@@ -1,0 +1,22 @@
+recipe Point {
+    mozzarella x;
+    Point(mozzarella a, ranch b) { }
+    Point twin() { voila bake Point(1, 2); }
+}
+recipe Plain { }
+
+Point one() { voila bake Point(1, 2.5); }
+Point two() { voila bake Point(1); }
+Point three() { voila bake Point("hi", 2); }
+Point four() { voila bake Point(hot, "b"); }
+Plain five() { voila bake Plain(); }
+Plain six() { voila bake Plain(1); }
+Banana seven() { voila bake Banana(1); }
+Plain eight() { voila bake Kiwi(); }
+Plain nine() { voila bake Point(1, 2); }
+Point ten() { voila bake one(); }
+
+recipe Early {
+    Early twin() { voila bake Early(); }
+    Early() { }
+}

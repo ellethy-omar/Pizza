@@ -1,6 +1,6 @@
 CLASS    Point
-SETF     this, y, 7
-SETF     this, NAME, "p"
+SETF     my, y, 7
+SETF     my, NAME, "p"
 FUNC     Point.Point
 ENDFUNC  Point.Point
 FUNC     Point.zero

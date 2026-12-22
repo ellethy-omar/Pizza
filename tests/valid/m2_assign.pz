@@ -1,10 +1,21 @@
 // M2: assignment statements (lvalue '=' expr ';').
+recipe Box { mozzarella x; mozzarella size; }
+mozzarella x = 1;
+ranch total = 0.0;
+ranch price = 9.5;
+mozzarella count = 2;
+ranch discount = 1.5;
+oven flag = hot;
+dough name = "";
+mozzarella p_size = 4;
+Box p = bake Box();
+
 x = 5;
 x = x + 1;
 total = price * count - discount;
 flag = !flag;
 name = "margherita";
 
-// member assignment: lvalue : postfix '.' IDENT
+// member assignment: postfix '.' IDENT '=' expr
 p.x = 5;
 p.size = p_size * 2;
