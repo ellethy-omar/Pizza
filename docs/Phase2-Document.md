@@ -66,20 +66,32 @@ On Windows, build inside WSL or with WinFlexBison: `make FLEX=win_flex BISON=win
 
 ### 2.1 Source modules
 
-| File | Owner | Role |
-|---|---|---|
-| `lexer.l` | M1 | Tokens, line/column tracking, lexical errors (reported through `diag`) |
-| `parser.y` | M2 (sections 0, A, B), M3 (C), M4 (D); M1 error recovery | Grammar, action rules, syntax error reporting |
-| `diag.h/.c` | M1 | Records and prints every error and warning, sorted by position |
-| `tokens.h/.c` | M1 | Token names: contract names (`KW_IF`) and display names (`'taste'`) |
-| `symtab.h/.c` | M3 | Symbol table and scopes |
-| `types.h/.c` | M2 | `Type`, type compatibility (`type_assignable`), expression values (`ExprAttr`), argument lists (`ArgList`) |
-| `quad.h/.c` | M2 | Records, numbers (`t1`, `L1`) and prints quadruples |
-| `vars.h/.c` | M2 | Reading a variable: marks it used, checks use before initialization |
-| `classes.h/.c` | M4 | Functions, classes, objects, constructors, member access, method calls: symbol entries, checks and quads |
-| `calls.h/.c` | M1 | Shared call helpers: argument count and type check (`check_call_args`), `PARAM`/`CALL` quads (`emit_call`), plain function calls (`function_call`); used for functions, methods and constructors |
-| `memoryAllocation.h/.c` | shared | Checked allocation for every module: `xmalloc`, `xrealloc`, `xstrdup`, growing arrays (`grow_array`) |
-| `main.c` | M1 | Driver: options, report, exit status |
+The source is split by compiler stage. A folder uses only the ones below it in this table, and `common/` uses none of them:
+
+| Folder | Stage |
+|---|---|
+| `src/` | `main.c`: runs the stages and prints the report |
+| `src/frontend/` | Source text to grammar rules: lexer, parser, token names |
+| `src/semantic/` | Meaning: symbol table, types, checks |
+| `src/ir/` | Intermediate representation: quadruples |
+| `src/common/` | Services every stage uses: diagnostics, memory |
+
+Generated files and objects go to `build/`; only the `pizza` executable is written to the project root.
+
+| File | Folder | Owner | Role |
+|---|---|---|---|
+| `lexer.l` | `src/frontend/` | M1 | Tokens, line/column tracking, lexical errors (reported through `diag`) |
+| `parser.y` | `src/frontend/` | M2 (sections 0, A, B), M3 (C), M4 (D); M1 error recovery | Grammar, action rules, syntax error reporting |
+| `diag.h/.c` | `src/common/` | M1 | Records and prints every error and warning, sorted by position |
+| `tokens.h/.c` | `src/frontend/` | M1 | Token names: contract names (`KW_IF`) and display names (`'taste'`) |
+| `symtab.h/.c` | `src/semantic/` | M3 | Symbol table and scopes |
+| `types.h/.c` | `src/semantic/` | M2 | `Type`, type compatibility (`type_assignable`), expression values (`ExprAttr`), argument lists (`ArgList`) |
+| `quad.h/.c` | `src/ir/` | M2 | Records, numbers (`t1`, `L1`) and prints quadruples |
+| `vars.h/.c` | `src/semantic/` | M2 | Reading a variable: marks it used, checks use before initialization |
+| `classes.h/.c` | `src/semantic/` | M4 | Functions, classes, objects, constructors, member access, method calls: symbol entries, checks and quads |
+| `calls.h/.c` | `src/semantic/` | M1 | Shared call helpers: argument count and type check (`check_call_args`), `PARAM`/`CALL` quads (`emit_call`), plain function calls (`function_call`); used for functions, methods and constructors |
+| `memoryAllocation.h/.c` | `src/common/` | shared | Checked allocation for every module: `xmalloc`, `xrealloc`, `xstrdup`, growing arrays (`grow_array`) |
+| `main.c` | `src/` | M1 | Driver: options, report, exit status |
 
 ### 2.2 Shared data: `types.h` (M2)
 

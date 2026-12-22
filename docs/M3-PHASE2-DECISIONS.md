@@ -193,4 +193,4 @@ Done: M1's `diag` for all M3 errors and the unused warning; M2's `quad.h`, `type
 | `symtab.c` | The implementation |
 | `types_tmp.h` | Temporary `Type` and `type_name` (delete when M2's `types.h` lands) |
 | `quad_tmp.h`, `quad_tmp.c` | Temporary stand-in for M2's quad module (delete when `quad.h/.c` lands; change the `#include` in `parser.y` and the `Makefile` entry) |
-| `tests/unit/test_symtab.c` | Standalone checks, not part of `make test`. Run: `gcc -Wall -Wextra -I. tests/unit/test_symtab.c symtab.c -o /tmp/test_symtab && /tmp/test_symtab` (WSL) |
+| `tests/unit/test_symtab.c` | Unit checks of the symbol table. Run: `make unit` (WSL) |

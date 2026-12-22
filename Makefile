@@ -1,10 +1,13 @@
-# Pizza compiler build (owner: M1). Order matters: bison writes parser.tab.h,
-# which lexer.l and tokens.c include.
+# Pizza compiler build (owner: M1).
 #
 #   make          build ./pizza
 #   make test     build, then run every test suite in tests/
 #   make unit     build and run the unit tests in tests/unit/
-#   make clean    remove generated files
+#   make clean    remove build/ and ./pizza
+#
+# Everything generated goes to build/, except ./pizza itself. Each .c file is
+# compiled to its own .o, so a change rebuilds only what depends on it.
+# A new .c file in one of the SRC_DIRS is picked up automatically.
 #
 # Tool names can be overridden, e.g. on Windows with WinFlexBison:
 #   make FLEX=win_flex BISON=win_bison
@@ -16,44 +19,76 @@ BISON  = bison
 # __USE_MINGW_ANSI_STDIO: MinGW printf understands %lld (no effect on Linux).
 CFLAGS = -Wall -g -D__USE_MINGW_ANSI_STDIO=1
 TARGET = pizza
+BUILD  = build
 
 # Any grammar conflict fails the build (project rule: 0 conflicts, no %expect).
 BISONFLAGS = -Werror=conflicts-sr -Werror=conflicts-rr
 
-# Hand-written modules.
-MODULES = main.c symtab.c types.c quad.c diag.c tokens.c calls.c classes.c vars.c memoryAllocation.c
-HEADERS = symtab.h types.h quad.h diag.h tokens.h calls.h classes.h vars.h memoryAllocation.h
+SRC_DIRS = src src/frontend src/semantic src/ir src/common
 
-GENERATED = parser.tab.c parser.tab.h parser.output lex.yy.c
-UNIT_BINS = tests/unit/test_diag tests/unit/test_symtab tests/unit/test_types tests/unit/test_quad tests/unit/test_calls
+# Headers are included by name ("diag.h"), so every source folder is on the
+# include path; build/ is there for parser.tab.h.
+INCLUDES = $(addprefix -I,$(SRC_DIRS)) -I$(BUILD)
+# -MMD writes a .d file beside each .o listing the headers it includes.
+COMPILE  = $(CC) $(CFLAGS) $(INCLUDES) -MMD -MP
+
+PARSER_C = $(BUILD)/parser.tab.c
+PARSER_H = $(BUILD)/parser.tab.h
+LEXER_C  = $(BUILD)/lex.yy.c
+
+SOURCES = $(wildcard $(addsuffix /*.c,$(SRC_DIRS)))
+OBJECTS = $(SOURCES:%.c=$(BUILD)/%.o) $(BUILD)/parser.tab.o $(BUILD)/lex.yy.o
+
+UNIT_TESTS = test_diag test_symtab test_types test_quad test_calls
+UNIT_BINS  = $(addprefix $(BUILD)/tests/unit/,$(UNIT_TESTS))
 
 all: $(TARGET)
 
-parser.tab.c: parser.y
-	$(BISON) $(BISONFLAGS) -d -o parser.tab.c parser.y
+$(TARGET): $(OBJECTS)
+	$(CC) $(CFLAGS) -o $@ $(OBJECTS)
 
-parser.tab.h: parser.tab.c
+# ---- generated sources ----------------------------------------------------
 
-lex.yy.c: lexer.l parser.tab.h
-	$(FLEX) -o lex.yy.c lexer.l
+$(PARSER_C): src/frontend/parser.y
+	@mkdir -p $(@D)
+	$(BISON) $(BISONFLAGS) -d -o $@ $<
 
-$(TARGET): parser.tab.c parser.tab.h lex.yy.c $(MODULES) $(HEADERS)
-	$(CC) $(CFLAGS) -o $@ parser.tab.c lex.yy.c $(MODULES)
+# Written by the same bison run as parser.tab.c.
+$(PARSER_H): $(PARSER_C) ;
 
-tests/unit/test_diag: tests/unit/test_diag.c diag.c diag.h memoryAllocation.c memoryAllocation.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_diag.c diag.c memoryAllocation.c
+$(LEXER_C): src/frontend/lexer.l
+	@mkdir -p $(@D)
+	$(FLEX) -o $@ $<
 
-tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h diag.c diag.h memoryAllocation.c memoryAllocation.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c diag.c memoryAllocation.c
+# ---- objects --------------------------------------------------------------
 
-tests/unit/test_types: tests/unit/test_types.c types.c types.h memoryAllocation.c memoryAllocation.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_types.c types.c memoryAllocation.c
+# parser.tab.h must exist before the first compile; after that the .d files
+# say which objects really depend on it.
+$(OBJECTS): | $(PARSER_H)
 
-tests/unit/test_quad: tests/unit/test_quad.c quad.c quad.h memoryAllocation.c memoryAllocation.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_quad.c quad.c memoryAllocation.c
+$(BUILD)/%.o: %.c
+	@mkdir -p $(@D)
+	$(COMPILE) -c -o $@ $<
 
-tests/unit/test_calls: tests/unit/test_calls.c calls.c calls.h diag.c diag.h quad.c quad.h symtab.c symtab.h types.c types.h memoryAllocation.c memoryAllocation.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_calls.c calls.c diag.c quad.c symtab.c types.c memoryAllocation.c
+$(BUILD)/%.o: $(BUILD)/%.c
+	$(COMPILE) -c -o $@ $<
+
+# ---- unit tests: each links only the modules it needs ----------
+
+COMMON_OBJS   = $(BUILD)/src/common/diag.o $(BUILD)/src/common/memoryAllocation.o
+QUAD_OBJ      = $(BUILD)/src/ir/quad.o
+TYPES_OBJ     = $(BUILD)/src/semantic/types.o
+SYMTAB_OBJ    = $(BUILD)/src/semantic/symtab.o
+CALLS_OBJ     = $(BUILD)/src/semantic/calls.o
+
+$(BUILD)/tests/unit/test_diag:   $(COMMON_OBJS)
+$(BUILD)/tests/unit/test_types:  $(TYPES_OBJ) $(COMMON_OBJS)
+$(BUILD)/tests/unit/test_quad:   $(QUAD_OBJ) $(COMMON_OBJS)
+$(BUILD)/tests/unit/test_symtab: $(SYMTAB_OBJ) $(TYPES_OBJ) $(COMMON_OBJS)
+$(BUILD)/tests/unit/test_calls:  $(CALLS_OBJ) $(SYMTAB_OBJ) $(TYPES_OBJ) $(QUAD_OBJ) $(COMMON_OBJS)
+
+$(UNIT_BINS): %: %.o
+	$(CC) $(CFLAGS) -o $@ $^
 
 unit: $(UNIT_BINS)
 	@for t in $(UNIT_BINS); do echo "== $$t"; ./$$t || exit 1; done
@@ -62,6 +97,10 @@ test: $(TARGET) unit
 	bash tests/run_tests.sh ./$(TARGET)
 
 clean:
-	rm -f $(GENERATED) $(TARGET) $(TARGET).exe $(UNIT_BINS) $(addsuffix .exe,$(UNIT_BINS))
+	rm -rf $(BUILD)
+	rm -f $(TARGET) $(TARGET).exe
+
+-include $(OBJECTS:.o=.d) $(UNIT_BINS:=.d)
 
 .PHONY: all test unit clean
+.SECONDARY:

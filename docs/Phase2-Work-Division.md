@@ -13,7 +13,7 @@ Phase 2 turns the working Pizza parser into a one-pass translator: Bison action 
 | Seif Eldin Mohamed (M3) | Control flow and blocks: section C | Symbol table module and scopes; control-flow checks and quads | 28 |
 | Hazem Yasser (M4) | Functions, classes, objects: section D | Function definitions, classes, objects, member access, method calls: symbol entries, checks and quads | 27 |
 
-Names and Phase 1 roles come from `Workload Distribution.txt` and `docs/Phase1-Work-Division.md` §2. Loads range from 27 to 29 points. M1 takes plain function calls (T1.9) beside the document and integration, so his share includes compiler logic, and M4 can focus on classes and objects, which two of the five evaluation criteria grade.
+Names and Phase 1 roles come from `docs/Workload Distribution.txt` and `docs/Phase1-Work-Division.md` §2. Loads range from 27 to 29 points. M1 takes plain function calls (T1.9) beside the document and integration, so his share includes compiler logic, and M4 can focus on classes and objects, which two of the five evaluation criteria grade.
 
 Key decisions recommended here (engineering recommendations, not course requirements):
 

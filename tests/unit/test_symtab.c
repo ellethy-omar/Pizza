@@ -1,7 +1,7 @@
 /* Standalone checks for symtab.c (Part 2). No Bison, no lexer.
  *
  * Build and run from the project root (WSL):
- *   gcc -Wall -Wextra -I. tests/unit/test_symtab.c symtab.c -o /tmp/test_symtab && /tmp/test_symtab
+ *   make unit
  *
  * Not part of `make test`; this is a developer check for the symbol table.
  */

@@ -7,25 +7,29 @@ One-pass compiler for the Pizza language (Flex + Bison + C): source → symbol t
 ## Layout (what lives where)
 
 ```
-lexer.l               tokens, line/column tracking, lexical errors
-parser.y              grammar + actions: sections 0/A/B (M2), C control flow (M3), D functions/classes (M4)
-main.c                driver: options, report, exit status
-diag.*                records and prints every error and warning
-symtab.*              symbol table and scopes
-types.*               Type, ExprAttr, ArgList, type rules
-quad.*                quadruples, temporaries, labels
-vars.*                reading a variable: used flag, use before initialization
-calls.*               argument checks, PARAM/CALL quads, plain calls
-classes.*             functions, classes, objects, member access, method calls
-tokens.*              token names for messages and --tokens
-memoryAllocation.*    checked allocation shared by every module
+src/main.c            driver: options, report, exit status
+src/frontend/         source text -> grammar rules
+  lexer.l             tokens, line/column tracking, lexical errors
+  parser.y            grammar + actions: sections 0/A/B (M2), C control flow (M3), D functions/classes (M4)
+  tokens.*            token names for messages and --tokens
+src/semantic/         meaning
+  symtab.*            symbol table and scopes
+  types.*             Type, ExprAttr, ArgList, type rules
+  vars.*              reading a variable: used flag, use before initialization
+  calls.*             argument checks, PARAM/CALL quads, plain calls
+  classes.*           functions, classes, objects, member access, method calls
+src/ir/quad.*         quadruples, temporaries, labels
+src/common/           used by every stage
+  diag.*              records and prints every error and warning
+  memoryAllocation.*  checked allocation
 tests/run_tests.sh    suites: lexer valid invalid syntax semantic quads cli
 tests/unit/           one C test per module
 docs/                 Phase2-Document.md (.pdf is built from it), work division, member notes
-menus/                pictures only
+docs/menus/           pictures only
 ```
 
-Generated, not in git: `parser.tab.*`, `lex.yy.c`, `parser.output`, `pizza`.
+Dependencies go one way: frontend -> semantic -> ir -> common.
+Generated, not in git: `build/` (parser, lexer, objects, unit test binaries) and `./pizza`.
 
 ## Commands
 
@@ -39,5 +43,6 @@ Flex and Bison are not on the Windows PATH on this machine; build inside WSL.
 - 0 grammar conflicts; the build fails on any.
 - One mistake gives one message: return `expr_error()` (`T_ERROR`) after reporting.
 - Allocate with `xmalloc`/`xrealloc`/`xstrdup`/`grow_array`, not `malloc`/`strdup` directly.
-- A new module goes in `MODULES` and `HEADERS` in the Makefile, and in the unit test rules that link it.
+- Include headers by name (`"diag.h"`); the Makefile puts every source folder on the include path.
+- A new `.c` in an existing source folder is built automatically. A new folder goes in `SRC_DIRS`; a new unit test goes in `UNIT_TESTS` with the objects it links.
 - Tests are named by owner: `m1_*` to `m4_*`.
