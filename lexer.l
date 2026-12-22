@@ -174,6 +174,10 @@ ALNUM   [A-Za-z0-9_]
 
 {DIGIT}+"."{DIGIT}+{ALPHA}{ALNUM}*|{DIGIT}+{ALPHA}{ALNUM}* { 
     lex_error(yylloc.first_line, yylloc.first_column, "invalid numeric literal '%s'", yytext); 
+    /* Still a literal for the parser, so one mistake gives one message. */
+    if (strchr(yytext, '.')) { yylval.fval = 0.0; return FLOAT_LIT; }
+    yylval.ival = 0;
+    return INT_LIT;
 }
 
 {DIGIT}+"."{DIGIT}+     { yylval.fval = strtod(yytext, NULL);
@@ -184,6 +188,8 @@ ALNUM   [A-Za-z0-9_]
                           if (errno == ERANGE) {
                               lex_error(yylloc.first_line, yylloc.first_column,
                                         "integer literal out of range '%s'", yytext);
+                              yylval.ival = 0;  /* keep the parser in step */
+                              return INT_LIT;
                           } else {
                               yylval.ival = v;
                               return INT_LIT;
@@ -206,6 +212,8 @@ ALNUM   [A-Za-z0-9_]
 
 \"([^"\\\n]|\\.)*\\? { 
     lex_error(yylloc.first_line, yylloc.first_column, "unterminated string literal"); 
+    yylval.sval = strdup("");  /* keep the parser in step */
+    return STRING_LIT;
 }
 
 \'([^'\\\n]|\\.)*\' { 
@@ -213,11 +221,15 @@ ALNUM   [A-Za-z0-9_]
     if (decode_char(yytext + 1, (int)yyleng - 2, yylloc.first_line, yylloc.first_column, &c)) {
         yylval.ival = c;
         return CHAR_LIT;
-    } 
+    }
+    yylval.ival = 0;  /* bad literal already reported: keep the parser in step */
+    return CHAR_LIT;
 }
 
 \'([^'\\\n]|\\.)*\\? { 
     lex_error(yylloc.first_line, yylloc.first_column, "unterminated character literal"); 
+    yylval.ival = 0;  /* keep the parser in step */
+    return CHAR_LIT;
 }
 
  /*operators and punctuation */

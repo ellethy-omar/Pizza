@@ -13,7 +13,8 @@
 CC     = gcc
 FLEX   = flex
 BISON  = bison
-CFLAGS = -Wall -g
+# __USE_MINGW_ANSI_STDIO: MinGW printf understands %lld (no effect on Linux).
+CFLAGS = -Wall -g -D__USE_MINGW_ANSI_STDIO=1
 TARGET = pizza
 
 # Any grammar conflict fails the build (project rule: 0 conflicts, no %expect).

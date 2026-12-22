@@ -1,0 +1,5 @@
+Lexical error at line 2, column 16: integer literal out of range '99999999999999999999999999999'
+Lexical error at line 3, column 11: invalid numeric literal '1e99999'
+Lexical error at line 4, column 11: character literal has more than one character
+Lexical error at line 5, column 16: invalid numeric literal '12abc'
+Lexical error at line 6, column 11: character literal has more than one character

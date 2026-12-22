@@ -1,0 +1,23 @@
+// M1 (T1.9): plain calls as values, statements, arguments, conditions; recursion
+mozzarella add(mozzarella a, mozzarella b) { voila a + b; }
+ranch half(ranch f) { voila f / 2.0; }
+mozzarella fact(mozzarella n) {
+    taste (n <= 1) { voila 1; }
+    voila n * fact(n - 1);
+}
+oven isPos(mozzarella n) { voila n > 0; }
+empty log(dough msg) { }
+recipe Box {
+    mozzarella w;
+    Box(mozzarella a) { my.w = a; }
+    mozzarella area(mozzarella h) { voila my.w * h; }
+}
+Box mk(mozzarella w) { voila bake Box(w); }
+mozzarella r = add(add(1, 2), add(3, fact(4)));
+ranch h = half(3);
+log("hi");
+Box b = mk(add(1, 1));
+mozzarella a = b.area(add(2, 3));
+mozzarella w = mk(7).area(fact(2));
+knead (isPos(r)) { r = r - add(1, 0); }
+slice (mozzarella i = 0; isPos(10 - i); i = add(i, 1)) { log("loop"); }

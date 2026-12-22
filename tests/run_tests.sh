@@ -17,7 +17,7 @@
 #                           exactly; exit 0
 #   cli                     usage and I/O errors
 #
-# --update rewrites the .expected and .quads golden files from the current
+# --update rewrites the .tokens, .expected and .quads golden files from the current
 # output instead of comparing. Review the git diff before committing it.
 
 BIN=./pizza
@@ -88,6 +88,9 @@ for src in "$DIR"/lexer/*.pz; do
 
     if [ "$status" -ne "$want" ]; then
         bad "lexer/$name (exit $status, expected $want)"
+    elif [ "$UPDATE" -eq 1 ]; then
+        printf '%s\n' "$actual" > "$expected"
+        ok
     elif ! diff -u "$expected" <(printf '%s\n' "$actual") > /dev/null; then
         bad "lexer/$name (token stream differs)"
         diff -u "$expected" <(printf '%s\n' "$actual") | head -20

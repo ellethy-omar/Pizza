@@ -14,6 +14,7 @@ Lexical error at line 3, column 15: non-ASCII characters are not allowed
 4:7	IDENT        c
 4:9	'='          =
 Lexical error at line 4, column 11: character literal has more than one character
+4:11	CHAR_LIT     'é'	= 0
 4:14	';'          ;
 5:1	IDENT        a
 Lexical error at line 5, column 3: non-ASCII characters are not allowed

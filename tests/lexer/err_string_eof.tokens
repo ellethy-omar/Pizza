@@ -2,4 +2,5 @@
 1:7	IDENT        f
 1:9	'='          =
 Lexical error at line 1, column 11: unterminated string literal
+1:11	STRING_LIT   "no newline at EOF	= ""
 EOF

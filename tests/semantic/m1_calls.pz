@@ -1,0 +1,28 @@
+// M1 (T1.9): every plain-call mistake gives exactly one message
+mozzarella add(mozzarella a, mozzarella b) { voila a + b; }
+empty log(dough msg) { }
+oven ok() { voila hot; }
+recipe Point {
+    mozzarella x;
+    mozzarella getX() { voila my.x; }
+    mozzarella twice() { voila getX() * 2; }
+}
+mozzarella v = 1;
+mozzarella r1 = nope(1);
+mozzarella r2 = add(1);
+mozzarella r3 = add(1, 2, 3);
+mozzarella r4 = add(hot, 2);
+mozzarella r5 = v(2);
+mozzarella r6 = Point();
+mozzarella r7 = log("x");
+mozzarella r8 = add(ghost, 1);
+mozzarella r9 = log("a") + 1;
+taste (log("b")) { }
+mozzarella r10 = early(1);
+mozzarella early(mozzarella z) { voila z; }
+log(5);
+log();
+{
+    mozzarella add = 3;              // a variable hides the function
+    mozzarella g = add(1, 2);
+}

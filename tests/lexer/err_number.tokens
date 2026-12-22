@@ -1,6 +1,10 @@
 Lexical error at line 1, column 1: invalid numeric literal '9lives'
+1:1	INT_LIT      9lives	= 0
 Lexical error at line 1, column 8: invalid numeric literal '1.5abc'
+1:8	FLOAT_LIT    1.5abc	= 0
 Lexical error at line 1, column 15: invalid numeric literal '1.5e3'
+1:15	FLOAT_LIT    1.5e3	= 0
 Lexical error at line 1, column 21: integer literal out of range '99999999999999999999'
+1:21	INT_LIT      99999999999999999999	= 0
 1:42	INT_LIT      12	= 12
 EOF

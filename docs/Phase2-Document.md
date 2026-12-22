@@ -177,7 +177,7 @@ Operator precedence, from lowest to highest (all binary operators are left-assoc
 
 ### 3.8 Lexical errors
 
-Each error is printed as `Lexical error at line L, column C: message`. The lexer skips the bad input and continues, so `--tokens` mode reports every lexical error in the file. In normal mode the parser stops at the first error.
+Each error is printed as `Lexical error at line L, column C: message`. The lexer reports the error and continues, so every lexical error in the file is reported. A bad character (illegal or non-ASCII) is skipped. A bad literal (malformed or out-of-range number, unterminated or invalid string or character literal) is still returned as a literal token with value 0 or `""`. The parser then sees a complete expression, so one mistake gives one message and not an extra syntax error. Quadruples are not generated when there is any lexical error, so the placeholder value never reaches the output.
 
 | Error | Example |
 |---|---|

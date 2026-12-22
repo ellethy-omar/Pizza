@@ -102,3 +102,29 @@ ExprAttr call_as_value(ExprAttr call, int line, int col)
 
     return expr_error();
 }
+
+ExprAttr function_call(const char *name, const ArgList *args, int line, int col)
+{
+    Symbol *f = sym_lookup(name);
+    if (f == NULL)
+    {
+        diag_error(D_SEMANTIC, line, col, "function '%s' is not declared", name);
+        return expr_error();
+    }
+    f->used = true;  /* even a wrong use is a use: no extra "never used" warning */
+    if (f->kind == SYM_METHOD)
+    {
+        diag_error(D_SEMANTIC, line, col,
+                   "method '%s' must be called through an object, as my.%s(...)", name, name);
+        return expr_error();
+    }
+    if (f->kind != SYM_FUNC)
+    {
+        check_call_args(f, args, line, col); /* reports "not a function or method" */
+        return expr_error();
+    }
+
+    if (diag_count(D_SYNTAX) == 0)
+        check_call_args(f, args, line, col);
+    return emit_call(f->name, NULL, args, f->type);
+}

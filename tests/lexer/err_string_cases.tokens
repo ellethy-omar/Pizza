@@ -2,10 +2,12 @@
 1:7	IDENT        a
 1:9	'='          =
 Lexical error at line 1, column 11: unterminated string literal
+1:11	STRING_LIT   "never closed; x = 1;	= ""
 2:1	KW_STRING    dough
 2:7	IDENT        b
 2:9	'='          =
 Lexical error at line 2, column 11: unterminated string literal
+2:11	STRING_LIT   "escaped quote \";	= ""
 3:1	KW_STRING    dough
 3:7	IDENT        c
 3:9	'='          =
@@ -18,6 +20,7 @@ Lexical error at line 3, column 11: invalid escape sequence '\x'
 4:7	IDENT        d
 4:9	'='          =
 Lexical error at line 4, column 11: unterminated string literal
+4:11	STRING_LIT   "trailing backslash \	= ""
 5:1	KW_INT       mozzarella
 5:12	IDENT        after
 5:18	'='          =

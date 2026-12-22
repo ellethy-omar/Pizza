@@ -141,6 +141,39 @@ int main(void)
                              "the call returns no value ('empty') but is used as a value\n") == 0,
           "void call: exactly one error, with message");
 
+    /* ---- function_call (plain calls f(a, b)) ---- */
+    diag_reset();
+    quad_reset();
+    ExprAttr c = function_call("add", args2(I, "a", I, "1"), 30, 1);
+    CHECK(c.type.kind == T_INT && strcmp(c.place, "t1") == 0 && diag_error_total() == 0,
+          "correct call: return type, new temp, no error");
+    CHECK(add->used, "a called function is marked used");
+    CHECK(strcmp(capture(1), "PARAM    a\nPARAM    1\nCALL     add, 2, t1\n") == 0,
+          "correct call: quads");
+
+    diag_reset();
+    c = function_call("nope", NULL, 31, 3);
+    CHECK(c.type.kind == T_ERROR, "undeclared: T_ERROR");
+    CHECK(strcmp(capture(0), "Semantic error at line 31, column 3: "
+                             "function 'nope' is not declared\n") == 0,
+          "undeclared: one error");
+
+    diag_reset();
+    c = function_call("add", NULL, 32, 1);
+    CHECK(c.type.kind == T_INT && diag_error_total() == 1,
+          "wrong count: one error, value keeps the return type");
+
+    diag_reset();
+    x->used = false;
+    c = function_call("x", NULL, 33, 1);
+    CHECK(c.type.kind == T_ERROR && diag_error_total() == 1 && x->used,
+          "variable called: one error, and no later 'never used' warning");
+
+    diag_reset();
+    c = function_call("sum", one, 34, 1);
+    CHECK(c.type.kind == T_ERROR && strstr(capture(0), "my.sum(...)") != NULL,
+          "method called without an object: one error naming my.sum");
+
     printf("calls: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

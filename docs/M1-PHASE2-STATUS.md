@@ -12,15 +12,16 @@ As of 2026-12-21 (after M2's "types and quad ready", commit c3d82fe), branch `ph
 | T1.4 Driver | `main.c` prints quadruples (or `(none)`), lexical/syntax errors, semantic errors and warnings, symbol table, summary. Options: `-o file`, `--tokens`, `--help`. Now uses M2's `quad.h`. |
 | T1.5 Test harness | `tests/run_tests.sh` with suites `lexer`, `valid`, `invalid`, `syntax`, `semantic`, `quads`, `cli`; `--update` regenerates golden files. |
 | T1.6 Build and lexer wiring | `Makefile` builds every module and unit test and fails on any grammar conflict; the lexer reports through `diag`. |
-| T1.9, part 1: shared call helpers | `calls.h`, `calls.c`, unit test `tests/unit/test_calls.c` (24 checks). `check_call_args(callee, args, line, col)` and `emit_call(name, self, args, ret)`. **M4 can use them now** for method calls (T4.5) and `bake` (T4.4); see the example at the top of `calls.h`. |
+| T1.9, part 1: shared call helpers | `calls.h`, `calls.c`, unit test `tests/unit/test_calls.c` (36 checks). `check_call_args(callee, args, line, col)` and `emit_call(name, self, args, ret)`. **M4 can use them now** for method calls (T4.5) and `bake` (T4.4); see the example at the top of `calls.h`. |
+| T1.9, part 2: plain calls | `function_call()` in `calls.c`, the action of `call : IDENT '(' args_opt ')'`. Undeclared function, not callable (variable, class), method called without `my.`, argument count and types, `PARAM`/`CALL` quads, void call used as a value. One message per mistake. Tests: `tests/semantic/m1_calls.pz`, `tests/quads/m1_calls.pz`, 8 new checks in `test_calls.c`. |
 | T1.9, part 3: void call used as a value | `call_as_value()` in `calls.c`, hooked into `postfix : call` (one line in M4's rule, marked `M1 (T1.9)`; M4 please review). One error, then `T_ERROR` so the surrounding expression stays quiet. A call statement `f();` is not affected. Takes effect once call actions return `T_VOID` for `empty` functions and methods. |
+| Lexer: bad literals | A malformed or out-of-range number and an unterminated or invalid string or char literal are still returned as a literal token (value 0 or `""`), so they no longer cause an extra syntax error. `tests/syntax/m1_bad_literals.pz`. |
+| Stress and fuzz | `tests/valid/m1_stress_*.pz` (500 nested parentheses, 200 nested calls and ifs, 60 parameters, a 100-step member chain). 3000 mutated test programs under ASan and UBSan: no crash, no hang. |
 
 ## Blocked
 
 | M1 task | Waiting for | Owner | Their task |
 |---|---|---|---|
-| **T1.9, part 2: the `call : IDENT '(' args_opt ')'` action** (undeclared function, argument checks, `PARAM`/`CALL` quads) | Unblocked: M4's T4.1 is merged. Next M1 step. Wiring it makes `tests/valid/m4_demo.pz` fail, because it calls the undeclared `deliver(...)`; M4 should declare it in that test. | **M1** | — |
-| | Real argument types: today `postfix : IDENT` gives `T_ERROR`, so argument checks stay silent | **M2 / M4** | T2.6 / T4.5 |
 | **T1.7 Phase 2 document** (skeleton is in `docs/Phase2-Document.md`) | Expression and assignment quads, type rules | **M2** | T2.8 |
 | | Symbol table format, control-flow quads | **M3** | T3.9 |
 | | Class syntax, class tokens, class quads | **M4** | T4.7 |

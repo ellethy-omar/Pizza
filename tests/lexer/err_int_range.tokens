@@ -1,11 +1,16 @@
 Lexical error at line 1, column 1: integer literal out of range '9223372036854775808'
+1:1	INT_LIT      9223372036854775808	= 0
 1:21	IDENT        x
 2:1	'-'          -
 Lexical error at line 2, column 2: integer literal out of range '9223372036854775808'
+2:2	INT_LIT      9223372036854775808	= 0
 Lexical error at line 3, column 1: integer literal out of range '18446744073709551616'
+3:1	INT_LIT      18446744073709551616	= 0
 3:22	IDENT        y
 Lexical error at line 4, column 1: integer literal out of range '00000000000000000000009223372036854775808'
+4:1	INT_LIT      00000000000000000000009223372036854775808	= 0
 Lexical error at line 5, column 1: integer literal out of range '123456789012345678901234567890'
+5:1	INT_LIT      123456789012345678901234567890	= 0
 5:31	';'          ;
 5:33	IDENT        ok
 EOF

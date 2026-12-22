@@ -1,0 +1,109 @@
+FUNC     add
+ADD      a, b, t1
+RET      t1
+ENDFUNC  add
+FUNC     half
+DIV      f, 2.0, t2
+RET      t2
+ENDFUNC  half
+FUNC     fact
+LE       n, 1, t3
+JZ       t3, , L1
+RET      1
+LABEL    , , L1
+SUB      n, 1, t4
+PARAM    t4
+CALL     fact, 1, t5
+MUL      n, t5, t6
+RET      t6
+ENDFUNC  fact
+FUNC     isPos
+GT       n, 0, t7
+RET      t7
+ENDFUNC  isPos
+FUNC     log
+ENDFUNC  log
+CLASS    Box
+FUNC     Box.Box
+SETF     my, w, a
+ENDFUNC  Box.Box
+FUNC     Box.area
+GETF     my, w, t8
+MUL      t8, h, t9
+RET      t9
+ENDFUNC  Box.area
+ENDCLASS Box
+FUNC     mk
+NEW      Box, , t10
+PARAM    t10
+PARAM    w
+CALL     Box.Box, 2
+RET      t10
+ENDFUNC  mk
+PARAM    1
+PARAM    2
+CALL     add, 2, t11
+PARAM    4
+CALL     fact, 1, t12
+PARAM    3
+PARAM    t12
+CALL     add, 2, t13
+PARAM    t11
+PARAM    t13
+CALL     add, 2, t14
+ASSIGN   t14, , r
+PARAM    3
+CALL     half, 1, t15
+ASSIGN   t15, , h
+PARAM    "hi"
+CALL     log, 1
+PARAM    1
+PARAM    1
+CALL     add, 2, t16
+PARAM    t16
+CALL     mk, 1, t17
+ASSIGN   t17, , b
+PARAM    2
+PARAM    3
+CALL     add, 2, t18
+PARAM    b
+PARAM    t18
+CALL     Box.area, 2, t19
+ASSIGN   t19, , a
+PARAM    7
+CALL     mk, 1, t20
+PARAM    2
+CALL     fact, 1, t21
+PARAM    t20
+PARAM    t21
+CALL     Box.area, 2, t22
+ASSIGN   t22, , w
+LABEL    , , L2
+PARAM    r
+CALL     isPos, 1, t23
+JZ       t23, , L3
+PARAM    1
+PARAM    0
+CALL     add, 2, t24
+SUB      r, t24, t25
+ASSIGN   t25, , r
+JMP      , , L2
+LABEL    , , L3
+ASSIGN   0, , i
+LABEL    , , L4
+SUB      10, i, t26
+PARAM    t26
+CALL     isPos, 1, t27
+JZ       t27, , L5
+JMP      , , L6
+LABEL    , , L7
+PARAM    i
+PARAM    1
+CALL     add, 2, t28
+ASSIGN   t28, , i
+JMP      , , L4
+LABEL    , , L6
+PARAM    "loop"
+CALL     log, 1
+JMP      , , L7
+LABEL    , , L5

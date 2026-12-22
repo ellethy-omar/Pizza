@@ -958,10 +958,9 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
         { $$ = paramlist_append($1, $3, $4, @4.first_line, @4.first_column); }
     ;
 
-    /* PLACEHOLDER action by M2 (T2.1) for plain calls. Type T_ERROR keeps
-     * later checks quiet until M1 (T1.9) replaces it. */
+    /* Plain calls: M1 (T1.9), see function_call() in calls.h. Method calls: M4. */
     call
-    : IDENT '(' args_opt ')'               { $$ = expr_attr(type_error(), $1); }
+    : IDENT '(' args_opt ')'               { $$ = function_call($1, $3, @1.first_line, @1.first_column); }
     | postfix '.' IDENT '(' args_opt ')'   { $$ = method_call($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 

@@ -1,0 +1,402 @@
+mozzarella x = 0;
+taste (x < 1) {
+taste (x < 2) {
+taste (x < 3) {
+taste (x < 4) {
+taste (x < 5) {
+taste (x < 6) {
+taste (x < 7) {
+taste (x < 8) {
+taste (x < 9) {
+taste (x < 10) {
+taste (x < 11) {
+taste (x < 12) {
+taste (x < 13) {
+taste (x < 14) {
+taste (x < 15) {
+taste (x < 16) {
+taste (x < 17) {
+taste (x < 18) {
+taste (x < 19) {
+taste (x < 20) {
+taste (x < 21) {
+taste (x < 22) {
+taste (x < 23) {
+taste (x < 24) {
+taste (x < 25) {
+taste (x < 26) {
+taste (x < 27) {
+taste (x < 28) {
+taste (x < 29) {
+taste (x < 30) {
+taste (x < 31) {
+taste (x < 32) {
+taste (x < 33) {
+taste (x < 34) {
+taste (x < 35) {
+taste (x < 36) {
+taste (x < 37) {
+taste (x < 38) {
+taste (x < 39) {
+taste (x < 40) {
+taste (x < 41) {
+taste (x < 42) {
+taste (x < 43) {
+taste (x < 44) {
+taste (x < 45) {
+taste (x < 46) {
+taste (x < 47) {
+taste (x < 48) {
+taste (x < 49) {
+taste (x < 50) {
+taste (x < 51) {
+taste (x < 52) {
+taste (x < 53) {
+taste (x < 54) {
+taste (x < 55) {
+taste (x < 56) {
+taste (x < 57) {
+taste (x < 58) {
+taste (x < 59) {
+taste (x < 60) {
+taste (x < 61) {
+taste (x < 62) {
+taste (x < 63) {
+taste (x < 64) {
+taste (x < 65) {
+taste (x < 66) {
+taste (x < 67) {
+taste (x < 68) {
+taste (x < 69) {
+taste (x < 70) {
+taste (x < 71) {
+taste (x < 72) {
+taste (x < 73) {
+taste (x < 74) {
+taste (x < 75) {
+taste (x < 76) {
+taste (x < 77) {
+taste (x < 78) {
+taste (x < 79) {
+taste (x < 80) {
+taste (x < 81) {
+taste (x < 82) {
+taste (x < 83) {
+taste (x < 84) {
+taste (x < 85) {
+taste (x < 86) {
+taste (x < 87) {
+taste (x < 88) {
+taste (x < 89) {
+taste (x < 90) {
+taste (x < 91) {
+taste (x < 92) {
+taste (x < 93) {
+taste (x < 94) {
+taste (x < 95) {
+taste (x < 96) {
+taste (x < 97) {
+taste (x < 98) {
+taste (x < 99) {
+taste (x < 100) {
+taste (x < 101) {
+taste (x < 102) {
+taste (x < 103) {
+taste (x < 104) {
+taste (x < 105) {
+taste (x < 106) {
+taste (x < 107) {
+taste (x < 108) {
+taste (x < 109) {
+taste (x < 110) {
+taste (x < 111) {
+taste (x < 112) {
+taste (x < 113) {
+taste (x < 114) {
+taste (x < 115) {
+taste (x < 116) {
+taste (x < 117) {
+taste (x < 118) {
+taste (x < 119) {
+taste (x < 120) {
+taste (x < 121) {
+taste (x < 122) {
+taste (x < 123) {
+taste (x < 124) {
+taste (x < 125) {
+taste (x < 126) {
+taste (x < 127) {
+taste (x < 128) {
+taste (x < 129) {
+taste (x < 130) {
+taste (x < 131) {
+taste (x < 132) {
+taste (x < 133) {
+taste (x < 134) {
+taste (x < 135) {
+taste (x < 136) {
+taste (x < 137) {
+taste (x < 138) {
+taste (x < 139) {
+taste (x < 140) {
+taste (x < 141) {
+taste (x < 142) {
+taste (x < 143) {
+taste (x < 144) {
+taste (x < 145) {
+taste (x < 146) {
+taste (x < 147) {
+taste (x < 148) {
+taste (x < 149) {
+taste (x < 150) {
+taste (x < 151) {
+taste (x < 152) {
+taste (x < 153) {
+taste (x < 154) {
+taste (x < 155) {
+taste (x < 156) {
+taste (x < 157) {
+taste (x < 158) {
+taste (x < 159) {
+taste (x < 160) {
+taste (x < 161) {
+taste (x < 162) {
+taste (x < 163) {
+taste (x < 164) {
+taste (x < 165) {
+taste (x < 166) {
+taste (x < 167) {
+taste (x < 168) {
+taste (x < 169) {
+taste (x < 170) {
+taste (x < 171) {
+taste (x < 172) {
+taste (x < 173) {
+taste (x < 174) {
+taste (x < 175) {
+taste (x < 176) {
+taste (x < 177) {
+taste (x < 178) {
+taste (x < 179) {
+taste (x < 180) {
+taste (x < 181) {
+taste (x < 182) {
+taste (x < 183) {
+taste (x < 184) {
+taste (x < 185) {
+taste (x < 186) {
+taste (x < 187) {
+taste (x < 188) {
+taste (x < 189) {
+taste (x < 190) {
+taste (x < 191) {
+taste (x < 192) {
+taste (x < 193) {
+taste (x < 194) {
+taste (x < 195) {
+taste (x < 196) {
+taste (x < 197) {
+taste (x < 198) {
+taste (x < 199) {
+taste (x < 200) {
+x = x + 1;
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}

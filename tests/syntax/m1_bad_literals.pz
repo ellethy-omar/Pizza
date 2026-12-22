@@ -1,0 +1,6 @@
+// M1: a bad literal gives one lexical error and no extra syntax error
+mozzarella x = 99999999999999999999999999999;
+ranch y = 1e99999;
+olive c = 'ab';
+mozzarella n = 12abc;
+dough s = 'xy';

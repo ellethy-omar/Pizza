@@ -5,13 +5,8 @@
  *   M4  method calls             p.sum(1)         (T4.5)
  *   M4  constructor calls        bake Point(1, 2) (T4.4)
  *
- * Typical action:
- *     Symbol *f = sym_lookup($1);
- *     if (f == NULL) { diag_error(D_SEMANTIC, ...); $$ = expr_error(); }
- *     else {
- *         check_call_args(f, $3, @1.first_line, @1.first_column);
- *         $$ = emit_call(f->name, NULL, $3, f->type);
- *     }
+ * Plain calls use function_call() below, which does the lookup, the checks
+ * and the quads in one step.
  */
 #ifndef CALLS_H
 #define CALLS_H
@@ -49,5 +44,16 @@ ExprAttr emit_call(const char *name, const char *self, const ArgList *args, Type
  * error at (line, col) and returns a T_ERROR value, so the expression around
  * it stays quiet. Any other call value is returned unchanged. */
 ExprAttr call_as_value(ExprAttr call, int line, int col);
+
+/* A plain call f(a, b) (call : IDENT '(' args_opt ')').
+ *   - name not declared: "function 'f' is not declared", T_ERROR;
+ *   - name is a method of the enclosing class: one error asking for
+ *     my.f(...) (methods are always called through an object), T_ERROR;
+ *   - name is not callable (a variable, class, ...): one error, T_ERROR;
+ *   - otherwise marks f used, checks the arguments (only when there are no
+ *     syntax errors, like method calls) and emits PARAM/CALL quads. The
+ *     value has f's return type even when an argument is wrong, so only
+ *     the call itself is reported. */
+ExprAttr function_call(const char *name, const ArgList *args, int line, int col);
 
 #endif /* CALLS_H */
