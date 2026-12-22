@@ -1,5 +1,5 @@
 // M3 valid: while (knead), repeat-until (stir ... until),
-// break (enough), continue (skip) and return (voila).
+// break (enough) and continue (skip).
 
 mozzarella n = 10;
 
@@ -30,8 +30,3 @@ stir {
 stir { } until (hot);
 
 knead (cold) { }
-
-// return outside a function is a Phase II semantic error,
-// so the Phase I grammar accepts it on purpose.
-voila;
-voila n + 1;

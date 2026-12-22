@@ -7,11 +7,6 @@ recipe Point {
         my.y = b;
     }
 
-    Point() {
-        my.x = 0;
-        my.y = 0;
-    }
-
     mozzarella sum() { voila my.x + my.y; }
 }
 
@@ -22,7 +17,7 @@ recipe Pizza {
     Point center;
 }
 
-Point origin = bake Point();
+Point origin = bake Point(0, 0);
 Point p = bake Point(1, 2);
 Point q = bake Point(p.x + 1, origin.sum() * 2);
 Pizza m = bake Pizza("Margherita");

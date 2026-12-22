@@ -1,0 +1,8 @@
+// M1 (T1.2): a broken first declaration in a block; later declarations
+// and statements are still accepted, so only one error is reported.
+taste (hot) {
+    mozzarella a = ;
+    mozzarella b = 2;
+    ranch c = 1.5;
+    b = b + 1;
+}

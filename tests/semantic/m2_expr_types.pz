@@ -1,0 +1,24 @@
+// M2 (T2.4): operand types of every operator. One error per bad operator.
+
+// Correct: no errors on these lines
+ranch mixed = 1 + 2.5;           // int + float -> float
+mozzarella rest = 7 % 3;         // % on ints
+oven before = 'a' < 'b';         // chars compare
+oven same = 1 == 1.0;            // numbers of either kind
+oven words = "a" != "b";         // same type
+oven logic = !(1 < 2) && hot || cold;
+mozzarella neg = -(2 * 3);
+
+// Wrong: exactly one error each, reported at the operator
+mozzarella a = "pizza" + 1;      // + on a string
+ranch b = 2.5 % 2;               // % needs ints
+oven c = 'a' < 1;                // char compared with int
+oven d = "a" == 1;               // different types
+oven e = 1 && hot;               // && needs bools
+oven f = !5;                     // ! needs a bool
+mozzarella g = -"five";          // unary - needs a number
+oven h = hot + cold;             // + on bools
+
+// A bad sub-expression is reported once, not again by the operators around it
+mozzarella k = ("a" + 1) * 2 + 3 - -4;
+oven m = ("a" < 1) && hot;

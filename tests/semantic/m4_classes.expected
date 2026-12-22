@@ -1,0 +1,14 @@
+Semantic error at line 3, column 11: 'x' is already declared in this scope (line 2)
+Semantic error at line 4, column 16: cannot initialize 'y' of type int with a value of type string
+Semantic error at line 6, column 22: cannot initialize 'FLAG' of type bool with a value of type int
+Semantic error at line 8, column 5: class 'Point' already has a constructor (line 7)
+Semantic error at line 9, column 5: constructor 'Dot' must have the same name as its class 'Point'
+Semantic error at line 10, column 16: 'y' is already declared in this scope (line 4)
+Semantic error at line 12, column 11: 'Point.copy' must return a value of type Point
+Semantic error at line 15, column 8: 'Point' is already declared in this scope (line 1)
+Semantic error at line 18, column 8: 'Sauce' is already declared in this scope (line 17)
+Semantic error at line 21, column 5: 'Banana' is not a declared class
+Semantic error at line 23, column 5: 'Kiwi' is not a declared class
+Semantic error at line 23, column 15: 'Mango' is not a declared class
+Semantic error at line 26, column 1: 'Banana' is not a declared class
+Semantic error at line 31, column 5: 'Late' is already declared in this scope (line 30)

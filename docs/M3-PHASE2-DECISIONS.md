@@ -157,20 +157,18 @@ Checked output (scratch copy, `JZ C` and `JZ T1` are the placeholders): all thre
 
 **Not done:** placeholder condition `"C"` (becomes `$3`'s place when M2's `expr` carries a value, which is `$3` inside `start_if`); quad check against M2's real module.
 
-## Waiting on teammates (decided: wait, then implement)
+## After merging `main` (teammates' modules)
 
-Each place is marked in the code with `TODO(M1)`, `TODO(M2)` or `TODO(M4)`. Search for `TODO(` to find them.
+Done: M1's `diag` for all M3 errors and the unused warning; M2's `quad.h`, `types.h` and `expr` values (real conditions and switch subject); bool-condition and case-type checks; case literals written as M2 writes them; M4's `in_function_body`.
 
-| Waiting on | What is missing | What to do when it lands |
+`quad_tmp.h/.c` and `types_tmp.h` are no longer used and can be deleted.
+
+**Still missing on `main`, M2's tasks:**
+
+| Task | What is missing | Effect on M3 |
 |---|---|---|
-| M1 | `diag.h/.c` | Replace the `fprintf` calls with `diag_error` (`enough`/`skip` outside a loop, loops nested too deeply) and `diag_warning` (unused variable, in `symtab.c`; needs a column). Add `diag.c` to the `Makefile`. |
-| M1 | `main.c` printing the quads and the symbol table | Run the quad check for `while`, `if`, `repeat-until`, `for`, `enough`, `skip`. |
-| M2 | value of `expr` | Replace the `"C"` / `"T1"` placeholders in the four `JZ` lines. |
-| M2 | how `expr` writes char and string literals in quads | Make `case_const` match (today a char is its number, a string has no quotes). |
-| M2 | `quad.h/.c` | Change the `#include`, delete `quad_tmp.h/.c`, update the `Makefile`. |
-| M2 | `types.h` | Change the `#include` in `symtab.h`, delete `types_tmp.h`. |
-| M2 | `decl` inserting into the table | Test two `for` loops that both declare `i`, and the scope rules. |
-| M4 | function rules setting `in_function_body` | Test that a function body opens only one scope. |
+| T2.5 assignment | `lvalue '=' expr` has no action: no `ASSIGN` quad, no undeclared, constant or type check | Loop steps and bodies such as `i = i + 1` compute a value and never store it |
+| T2.6 use before initialization | `use_variable` does not exist | Reads of uninitialized variables are not reported (R4.3) |
 
 ## To tell the team (not sent yet)
 

@@ -1,0 +1,9 @@
+// M1 (T1.2): a bad parameter list; the body is still parsed, so the error
+// inside it is reported too.
+mozzarella add(mozzarella a, mozzarella) {
+    voila a + ;
+}
+empty hello(, dough s) {
+    voila;
+}
+mozzarella z = add(1, 2);

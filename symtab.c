@@ -1,4 +1,5 @@
 #include "symtab.h"
+#include "diag.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -154,8 +155,7 @@ void scope_exit(void)
     {
         // 3. Warn about cards that should be checked and were never used
         if (should_check_unused(s) && !s->used)
-            fprintf(stderr, "warning: line %d: '%s' declared but never used\n",   /* TODO(M1): diag_warning (needs a column too) */
-                    s->line, s->name);
+            diag_warning(s->line, 0, "'%s' declared but never used", s->name);
     }
 
     // 4. Go back to the parent scope

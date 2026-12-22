@@ -1,0 +1,52 @@
+CLASS    Point
+FUNC     Point.Point
+SETF     my, x, a
+SETF     my, y, b
+ENDFUNC  Point.Point
+FUNC     Point.sum
+GETF     my, x, t1
+GETF     my, y, t2
+ADD      t1, t2, t3
+RET      t3
+ENDFUNC  Point.sum
+FUNC     Point.add
+GETF     my, x, t4
+ADD      t4, n, t5
+SETF     my, x, t5
+ENDFUNC  Point.add
+ENDCLASS Point
+CLASS    Line
+FUNC     Line.Line
+SETF     my, from, p
+ENDFUNC  Line.Line
+FUNC     Line.start
+GETF     my, from, t6
+RET      t6
+ENDFUNC  Line.start
+ENDCLASS Line
+NEW      Point, , t7
+PARAM    t7
+PARAM    1
+PARAM    2
+CALL     Point.Point, 3
+ASSIGN   t7, , p
+SETF     p, x, 5
+PARAM    p
+CALL     Point.sum, 1, t8
+ASSIGN   t8, , s
+PARAM    p
+PARAM    s
+CALL     Point.add, 2
+NEW      Line, , t9
+PARAM    t9
+PARAM    p
+CALL     Line.Line, 2
+ASSIGN   t9, , l
+GETF     l, from, t10
+SETF     t10, y, 3
+PARAM    l
+CALL     Line.start, 1, t11
+PARAM    t11
+CALL     Point.sum, 1, t12
+MUL      t12, 2, t13
+ASSIGN   t13, , c

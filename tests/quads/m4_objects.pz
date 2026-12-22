@@ -1,0 +1,11 @@
+recipe Empty { }
+recipe Point {
+    Point(mozzarella a, ranch b) { }
+}
+recipe Line {
+    Line(Point from, Point to) { }
+}
+
+Empty makeEmpty() { voila bake Empty(); }
+Point makePoint() { voila bake Point(1, 2.5); }
+Line makeLine() { voila bake Line(bake Point(1, 2.0), bake Point(3, 4.0)); }

@@ -1,0 +1,13 @@
+// M1 (T1.2): a bad case label and a bad statement inside a case.
+mozzarella k = 1;
+menu (k) {
+    dish k:
+        k = 2;
+}
+menu (k) {
+    dish 1:
+        k = * 3;
+    dish 2:
+        k = 4;
+}
+k = 0;
