@@ -157,6 +157,21 @@ Checked output (scratch copy, `JZ C` and `JZ T1` are the placeholders): all thre
 
 **Not done:** placeholder condition `"C"` (becomes `$3`'s place when M2's `expr` carries a value, which is `$3` inside `start_if`); quad check against M2's real module.
 
+## Waiting on teammates (decided: wait, then implement)
+
+Each place is marked in the code with `TODO(M1)`, `TODO(M2)` or `TODO(M4)`. Search for `TODO(` to find them.
+
+| Waiting on | What is missing | What to do when it lands |
+|---|---|---|
+| M1 | `diag.h/.c` | Replace the `fprintf` calls with `diag_error` (`enough`/`skip` outside a loop, loops nested too deeply) and `diag_warning` (unused variable, in `symtab.c`; needs a column). Add `diag.c` to the `Makefile`. |
+| M1 | `main.c` printing the quads and the symbol table | Run the quad check for `while`, `if`, `repeat-until`, `for`, `enough`, `skip`. |
+| M2 | value of `expr` | Replace the `"C"` / `"T1"` placeholders in the four `JZ` lines. |
+| M2 | how `expr` writes char and string literals in quads | Make `case_const` match (today a char is its number, a string has no quotes). |
+| M2 | `quad.h/.c` | Change the `#include`, delete `quad_tmp.h/.c`, update the `Makefile`. |
+| M2 | `types.h` | Change the `#include` in `symtab.h`, delete `types_tmp.h`. |
+| M2 | `decl` inserting into the table | Test two `for` loops that both declare `i`, and the scope rules. |
+| M4 | function rules setting `in_function_body` | Test that a function body opens only one scope. |
+
 ## To tell the team (not sent yet)
 
 - **M2:** the `Type` copy follows plan §6.2 exactly; please do not change its shape. `symtab.h` is ready to read.
