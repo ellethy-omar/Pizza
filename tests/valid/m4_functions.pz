@@ -7,8 +7,11 @@ oven isBig(mozzarella size) { voila size > 30; }
 olive grade(mozzarella score) { voila 'A'; }
 dough greeting(dough name) { voila name; }
 
+empty say(dough text) { }
+empty deliver(dough text, ranch amount) { }
+
 empty greet() {
-    deliver("Ciao!");
+    say("Ciao!");
     voila;
 }
 empty ring(empty) { }

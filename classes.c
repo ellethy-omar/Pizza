@@ -17,9 +17,17 @@ typedef struct
     bool has_return;
 } FunctionContext;
 
+typedef struct ClassNode
+{
+    Symbol *cls;
+    struct ClassNode *next;
+} ClassNode;
+
 static FunctionContext current;
+static ClassNode *declared_classes = NULL;
 static const char *current_class = NULL;
 static Symbol *current_class_symbol = NULL;
+static Scope *current_members = NULL;
 static int new_before_ctor_line = 0;
 
 static void *xrealloc(void *old, size_t size)
@@ -54,14 +62,20 @@ ParamList *paramlist_append(ParamList *list, Type type, char *name, int line, in
     return list;
 }
 
-static char *make_label(const char *name)
+static char *make_label(const char *cls, const char *name)
 {
-    const char *cls = current_class ? current_class : "";
-    const char *dot = current_class ? "." : "";
-    size_t size = strlen(cls) + strlen(dot) + strlen(name) + 1;
+    const char *owner = cls ? cls : "";
+    const char *dot = cls ? "." : "";
+    size_t size = strlen(owner) + strlen(dot) + strlen(name) + 1;
     char *label = xrealloc(NULL, size);
-    snprintf(label, size, "%s%s%s", cls, dot, name);
+    snprintf(label, size, "%s%s%s", owner, dot, name);
     return label;
+}
+
+static char *copy_text(const char *s)
+{
+    size_t size = strlen(s) + 1;
+    return memcpy(xrealloc(NULL, size), s, size);
 }
 
 static void report_duplicate(const char *name, int line, int col)
@@ -89,7 +103,7 @@ static void declare_callable(SymKind kind, Type ret, const char *name, const Par
 static char *enter_body(Type ret, const char *name, const ParamList *params, int line, int col)
 {
     current.active = true;
-    current.label = make_label(name);
+    current.label = make_label(current_class, name);
     current.ret = ret;
     current.line = line;
     current.col = col;
@@ -188,15 +202,25 @@ char *class_begin(char *name, int line, int col)
 {
     Symbol *cls = sym_insert(name, SYM_CLASS, type_class(name), line);
     if (cls == NULL)
+    {
         report_duplicate(name, line, col);
+        Symbol unlisted = {.name = name, .kind = SYM_CLASS, .type = type_class(name), .line = line};
+        cls = xrealloc(NULL, sizeof *cls);
+        *cls = unlisted;
+    }
+    else
+    {
+        ClassNode *node = xrealloc(NULL, sizeof *node);
+        node->cls = cls;
+        node->next = declared_classes;
+        declared_classes = node;
+    }
 
     current_class = name;
-    current_class_symbol = cls ? cls : class_lookup(name);
+    current_class_symbol = cls;
+    current_members = scope_enter(SC_CLASS, name);
+    cls->members = current_members;
     new_before_ctor_line = 0;
-
-    Scope *members = scope_enter(SC_CLASS, name);
-    if (cls != NULL)
-        cls->members = members;
     quad_emit("CLASS", name, NULL, NULL);
     return name;
 }
@@ -212,6 +236,7 @@ void class_abandon(void)
     scope_exit();
     current_class = NULL;
     current_class_symbol = NULL;
+    current_members = NULL;
 }
 
 void attr_declare(Type type, const char *name, bool is_const, const ExprAttr *init, int line, int col)
@@ -227,7 +252,7 @@ void attr_declare(Type type, const char *name, bool is_const, const ExprAttr *in
     if (!type_assignable(type, init->type))
         diag_error(D_SEMANTIC, line, col, "cannot initialize '%s' of type %s with a value of type %s",
                    name, type_name(type), type_name(init->type));
-    quad_emit("SETF", "this", name, init->place);
+    quad_emit("SETF", "my", name, init->place);
     if (s != NULL)
         s->initialized = true;
 }
@@ -268,9 +293,7 @@ ExprAttr object_new(const char *name, const ArgList *args, int line, int col)
     {
         if (diag_count(D_SYNTAX) == 0)
             check_call_args(ctor, args, line, col);
-        size_t size = 2 * strlen(name) + 2;
-        char *label = xrealloc(NULL, size);
-        snprintf(label, size, "%s.%s", name, name);
+        char *label = make_label(name, name);
         emit_call(label, object, args, ctor->type);
         free(label);
     }
@@ -283,4 +306,115 @@ ExprAttr object_new(const char *name, const ArgList *args, int line, int col)
         new_before_ctor_line = line;
 
     return expr_attr(type, object);
+}
+
+ExprAttr name_value(const char *name, int line, int col)
+{
+    Symbol *s = sym_lookup(name);
+    if (s == NULL)
+    {
+        diag_error(D_SEMANTIC, line, col, "'%s' is not declared", name);
+        return expr_error();
+    }
+    if (s->kind == SYM_FUNC || s->kind == SYM_CLASS || s->kind == SYM_METHOD || s->kind == SYM_CTOR)
+    {
+        diag_error(D_SEMANTIC, line, col, "'%s' is not a variable", name);
+        return expr_error();
+    }
+    if (current_members != NULL && s->scope_id == current_members->id)
+    {
+        diag_error(D_SEMANTIC, line, col, "'%s' is an attribute, use 'my.%s'", name, name);
+        return expr_error();
+    }
+    s->used = true;
+    ExprAttr value = expr_attr(s->type, copy_text(name));
+    value.sym = s;
+    return value;
+}
+
+ExprAttr this_value(int line, int col)
+{
+    if (current_class == NULL)
+    {
+        diag_error(D_SEMANTIC, line, col, "'my' used outside a class");
+        return expr_error();
+    }
+    return expr_attr(type_class(current_class), copy_text("my"));
+}
+
+static Symbol *class_of_type(const char *name)
+{
+    if (current_class != NULL && strcmp(name, current_class) == 0)
+        return current_class_symbol;
+    for (ClassNode *node = declared_classes; node != NULL; node = node->next)
+        if (strcmp(node->cls->name, name) == 0)
+            return node->cls;
+    return NULL;
+}
+
+static Symbol *find_member(ExprAttr object, const char *name, bool want_method, int line, int col)
+{
+    if (type_is_error(object.type))
+        return NULL;
+    if (object.type.kind != T_CLASS)
+    {
+        diag_error(D_SEMANTIC, line, col, "cannot access '%s': a value of type %s is not an object",
+                   name, type_name(object.type));
+        return NULL;
+    }
+
+    const char *cls = object.type.cls;
+    Symbol *member = class_member(class_of_type(cls), name);
+    if (member == NULL || member->kind == SYM_CTOR)
+    {
+        diag_error(D_SEMANTIC, line, col, "class '%s' has no %s '%s'",
+                   cls, want_method ? "method" : "attribute", name);
+        return NULL;
+    }
+    if ((member->kind == SYM_METHOD) != want_method)
+    {
+        diag_error(D_SEMANTIC, line, col, "'%s' is %s of class '%s', not %s", name,
+                   want_method ? "an attribute" : "a method", cls,
+                   want_method ? "a method" : "an attribute");
+        return NULL;
+    }
+    member->used = true;
+    return member;
+}
+
+ExprAttr member_read(ExprAttr object, const char *name, int line, int col)
+{
+    Symbol *attr = find_member(object, name, false, line, col);
+    if (attr == NULL)
+        return expr_error();
+    char *result = new_temp();
+    quad_emit("GETF", object.place, name, result);
+    return expr_attr(attr->type, result);
+}
+
+void member_assign(ExprAttr object, const char *name, ExprAttr value, int line, int col)
+{
+    Symbol *attr = find_member(object, name, false, line, col);
+    if (attr == NULL)
+        return;
+    if (attr->kind == SYM_CONST)
+        diag_error(D_SEMANTIC, line, col, "cannot assign to constant attribute '%s'", name);
+    else if (!type_assignable(attr->type, value.type))
+        diag_error(D_SEMANTIC, line, col, "cannot assign a value of type %s to attribute '%s' of type %s",
+                   type_name(value.type), name, type_name(attr->type));
+    quad_emit("SETF", object.place, name, value.place);
+    attr->initialized = true;
+}
+
+ExprAttr method_call(ExprAttr object, const char *name, const ArgList *args, int line, int col)
+{
+    Symbol *method = find_member(object, name, true, line, col);
+    if (method == NULL)
+        return expr_error();
+    if (diag_count(D_SYNTAX) == 0)
+        check_call_args(method, args, line, col);
+    char *label = make_label(object.type.cls, name);
+    ExprAttr result = emit_call(label, object.place, args, method->type);
+    free(label);
+    return result;
 }

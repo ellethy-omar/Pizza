@@ -35,4 +35,10 @@ void attr_declare(Type type, const char *name, bool is_const, const ExprAttr *in
 Type check_class_type(const char *name, int line, int col);
 ExprAttr object_new(const char *name, const ArgList *args, int line, int col);
 
+ExprAttr name_value(const char *name, int line, int col);
+ExprAttr this_value(int line, int col);
+ExprAttr member_read(ExprAttr object, const char *name, int line, int col);
+void member_assign(ExprAttr object, const char *name, ExprAttr value, int line, int col);
+ExprAttr method_call(ExprAttr object, const char *name, const ArgList *args, int line, int col);
+
 #endif

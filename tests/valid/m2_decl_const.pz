@@ -5,5 +5,9 @@ secretSauce oven OPEN = cold;
 secretSauce olive NEWLINE = '\n';
 secretSauce dough SHOP = "Pizza Place";
 
+mozzarella a = 1;
+ranch b = 2.0;
+mozzarella c = 3;
+
 // "Done when" example from the work division (const float k = -(a + b) * 2.5 / c;)
 secretSauce ranch k = -(a + b) * 2.5 / c;

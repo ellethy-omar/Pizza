@@ -2,6 +2,8 @@
 // and IDENT starting both a declaration (Point p;) and a statement (p = 1;).
 
 recipe Point { }
+mozzarella a = 0;
+ranch w = 0.0;
 
 { }
 
