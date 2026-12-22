@@ -22,6 +22,7 @@
 #include "quad.h"
 #include "diag.h"
 #include "tokens.h"
+#include "calls.h"    /* M1 (T1.9): call checks and quads */
 
 int  yylex(void);
 void yyerror(const char *msg);
@@ -689,7 +690,7 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     postfix
     : IDENT                         { $$ = expr_attr(type_error(), $1); }
     | KW_THIS                       { $$ = expr_attr(type_error(), strdup("this")); }
-    | call                          { $$ = $1; }
+    | call                          { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
     | postfix '.' IDENT             { $$ = expr_attr(type_error(), $3); }
     | KW_NEW IDENT '(' args_opt ')' { $$ = expr_attr(type_error(), $2); }
     | '(' expr ')'                  { $$ = $2; }
