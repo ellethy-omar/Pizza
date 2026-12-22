@@ -1,29 +1,18 @@
 // M2 + M4: member access inside expressions and chained lvalues.
-recipe Inner
-{
-    mozzarella r;
-}
-
-recipe Point
-{
+recipe Inner { mozzarella r; }
+recipe Pizza {
     mozzarella x;
     mozzarella size;
     Inner q;
-
-    mozzarella half()
-    {
-        voila my.size / 2;
-    }
-
-    empty grow()
-    {
-        my.size = my.size + 1;
-    }
+    mozzarella half() { voila my.size / 2; }
+    empty reset() { my.size = 7; }
 }
+Pizza p = bake Pizza();
+Pizza q = bake Pizza();
+Pizza m = bake Pizza();
+mozzarella y = 0;
 
-Point p = bake Point();
-mozzarella y;
 y = p.x + 1;
 p.q.r = 1;
-mozzarella s = p.size * 2 - p.q.r;
-oven big = p.half() >= 10 && !cold;
+mozzarella s = p.size * 2 - q.size;
+oven big = m.half() >= 10 && !cold;

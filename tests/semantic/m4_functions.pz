@@ -1,0 +1,15 @@
+mozzarella one() { voila 1; }
+ranch one() { voila 1.5; }
+mozzarella twice(mozzarella a, dough a) { voila 2; }
+mozzarella wrongType() { voila "hi"; }
+empty noValue() { voila 5; }
+mozzarella missingValue() { voila; }
+mozzarella forgotten(mozzarella a) { }
+voila;
+voila 3;
+
+recipe Box {
+    mozzarella size() { voila hot; }
+    oven size() { voila hot; }
+    Box() { voila 1; }
+}

@@ -128,6 +128,19 @@ int main(void)
     CHECK(strcmp(capture(1), "PARAM    p\nPARAM    1\nCALL     Point.sum, 2, t1\n") == 0,
           "method call: object first, counted in n");
 
+    /* ---- call_as_value ---- */
+    diag_reset();
+    ExprAttr v = call_as_value(expr_attr(I, "t1"), 20, 5);
+    CHECK(v.type.kind == T_INT && strcmp(v.place, "t1") == 0 && diag_error_total() == 0,
+          "a call with a value passes through");
+    v = call_as_value(expr_attr(E, "?"), 20, 5);
+    CHECK(v.type.kind == T_ERROR && diag_error_total() == 0, "T_ERROR call: no new error");
+    v = call_as_value(expr_attr(V, ""), 21, 9);
+    CHECK(v.type.kind == T_ERROR, "void call becomes T_ERROR");
+    CHECK(strcmp(capture(0), "Semantic error at line 21, column 9: "
+                             "the call returns no value ('empty') but is used as a value\n") == 0,
+          "void call: exactly one error, with message");
+
     printf("calls: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

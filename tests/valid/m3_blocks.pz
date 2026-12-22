@@ -6,6 +6,10 @@
 mozzarella a;
 ranch w = 1.0;
 
+recipe Point { }
+mozzarella a = 0;
+ranch w = 0.0;
+
 { }
 
 {

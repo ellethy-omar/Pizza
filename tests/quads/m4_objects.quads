@@ -1,0 +1,40 @@
+CLASS    Empty
+ENDCLASS Empty
+CLASS    Point
+FUNC     Point.Point
+ENDFUNC  Point.Point
+ENDCLASS Point
+CLASS    Line
+FUNC     Line.Line
+ENDFUNC  Line.Line
+ENDCLASS Line
+FUNC     makeEmpty
+NEW      Empty, , t1
+RET      t1
+ENDFUNC  makeEmpty
+FUNC     makePoint
+NEW      Point, , t2
+PARAM    t2
+PARAM    1
+PARAM    2.5
+CALL     Point.Point, 3
+RET      t2
+ENDFUNC  makePoint
+FUNC     makeLine
+NEW      Point, , t3
+PARAM    t3
+PARAM    1
+PARAM    2.0
+CALL     Point.Point, 3
+NEW      Point, , t4
+PARAM    t4
+PARAM    3
+PARAM    4.0
+CALL     Point.Point, 3
+NEW      Line, , t5
+PARAM    t5
+PARAM    t3
+PARAM    t4
+CALL     Line.Line, 3
+RET      t5
+ENDFUNC  makeLine

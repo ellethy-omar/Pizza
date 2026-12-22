@@ -3,7 +3,7 @@ mozzarella a = 1;
 mozzarella b = 2;
 mozzarella c = 3;
 mozzarella d = 4;
-oven x;
+oven x = cold;
 
 oven p = a < b;
 oven q = a <= b && c >= d;

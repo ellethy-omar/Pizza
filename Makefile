@@ -20,8 +20,8 @@ TARGET = pizza
 BISONFLAGS = -Werror=conflicts-sr -Werror=conflicts-rr
 
 # Hand-written modules.
-MODULES = main.c symtab.c types.c quad.c diag.c tokens.c calls.c
-HEADERS = symtab.h types.h quad.h diag.h tokens.h calls.h
+MODULES = main.c symtab.c types.c quad.c diag.c tokens.c calls.c classes.c
+HEADERS = symtab.h types.h quad.h diag.h tokens.h calls.h classes.h
 
 GENERATED = parser.tab.c parser.tab.h parser.output lex.yy.c
 UNIT_BINS = tests/unit/test_diag tests/unit/test_symtab tests/unit/test_types tests/unit/test_quad tests/unit/test_calls

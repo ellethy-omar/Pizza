@@ -1,0 +1,20 @@
+recipe Point {
+    mozzarella x;
+    mozzarella y;
+    Point(mozzarella a, mozzarella b) { my.x = a; my.y = b; }
+    mozzarella sum() { voila my.x + my.y; }
+    empty add(mozzarella n) { my.x = my.x + n; }
+}
+recipe Line {
+    Point from;
+    Line(Point p) { my.from = p; }
+    Point start() { voila my.from; }
+}
+
+Point p = bake Point(1, 2);
+p.x = 5;
+mozzarella s = p.sum();
+p.add(s);
+Line l = bake Line(p);
+l.from.y = 3;
+mozzarella c = l.start().sum() * 2;

@@ -1,0 +1,23 @@
+FUNC     first
+RET      a
+ENDFUNC  first
+FUNC     widen
+RET      5
+ENDFUNC  widen
+FUNC     nothing
+ENDFUNC  nothing
+FUNC     early
+RET
+ENDFUNC  early
+CLASS    Box
+FUNC     Box.Box
+ENDFUNC  Box.Box
+FUNC     Box.size
+RET      8
+ENDFUNC  Box.size
+ENDCLASS Box
+CLASS    Tray
+FUNC     Tray.size
+RET      9
+ENDFUNC  Tray.size
+ENDCLASS Tray

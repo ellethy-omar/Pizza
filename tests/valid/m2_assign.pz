@@ -1,12 +1,14 @@
 // M2: assignment statements (lvalue '=' expr ';').
-mozzarella x;
-mozzarella price = 9;
+recipe Box { mozzarella x; mozzarella size; }
+mozzarella x = 1;
+ranch total = 0.0;
+ranch price = 9.5;
 mozzarella count = 2;
-mozzarella discount = 1;
-mozzarella total;
+ranch discount = 1.5;
 oven flag = hot;
-dough name;
-ranch weight;
+dough name = "";
+mozzarella p_size = 4;
+Box p = bake Box();
 
 x = 5;
 x = x + 1;
@@ -16,13 +18,6 @@ name = "margherita";
 weight = 3;                     // int -> float is allowed
 weight = weight * 1.5;
 
-// member assignment: lvalue : postfix '.' IDENT
-recipe Box
-{
-    mozzarella width;
-    mozzarella size;
-}
-Box p = bake Box();
-mozzarella p_size = 4;
-p.width = 5;
+// member assignment: postfix '.' IDENT '=' expr
+p.x = 5;
 p.size = p_size * 2;

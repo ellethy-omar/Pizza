@@ -1,0 +1,13 @@
+mozzarella first(mozzarella a, ranch b) { voila a; }
+ranch widen() { voila 5; }
+empty nothing(empty) { }
+empty early() { voila; }
+
+recipe Box {
+    Box(mozzarella a) { }
+    mozzarella size() { voila 8; }
+}
+
+recipe Tray {
+    mozzarella size() { voila 9; }
+}

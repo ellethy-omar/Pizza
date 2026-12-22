@@ -1,0 +1,57 @@
+recipe Point {
+    mozzarella x;
+    ranch y;
+    secretSauce mozzarella MAX = 8;
+    Point(mozzarella a) { my.x = a; }
+    mozzarella sum(mozzarella n) { voila n; }
+    empty reset() { my.x = 0; }
+    mozzarella plainRead() { voila x; }
+    dough wrongReturn() { voila my.x; }
+    Point next(Point other) { voila other.next(my); }
+}
+recipe Line {
+    Point from;
+}
+
+Point p = bake Point(1);
+Line l = bake Line();
+mozzarella n = 3;
+
+mozzarella ok1 = p.x + n;
+ranch ok2 = l.from.y;
+mozzarella ok3 = p.next(p).sum(n);
+p.y = 5;
+l.from.x = p.x;
+p.reset();
+
+mozzarella e1 = q.x;
+mozzarella e2 = n.x;
+mozzarella e3 = p.z;
+p.z = 1;
+p.x = "hi";
+p.MAX = 3;
+p.nope();
+p.sum();
+p.sum(hot);
+p.x();
+mozzarella e4 = p.sum;
+mozzarella e5 = p.reset();
+mozzarella e6 = my.x;
+oven e7 = l.from.x;
+mozzarella e8 = p.x.y;
+mozzarella e9 = Point;
+p.Point(1);
+p.x = l;
+
+mozzarella badReturn(dough s) { voila s; }
+Point badArgument(dough s) { voila bake Point(s); }
+mozzarella e10 = ghost.a.b.c(ghost2);
+
+recipe Point {
+    mozzarella w;
+    mozzarella getW() { voila my.w; }
+}
+
+mozzarella sameName(Point Point) { voila Point.x; }
+dough sameNameBad(Point Point) { voila Point.x; }
+mozzarella sameNameMissing(Point Point) { voila Point.w; }

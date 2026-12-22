@@ -91,3 +91,14 @@ ExprAttr emit_call(const char *name, const char *self, const ArgList *args, Type
     quad_emit("CALL", name, count, t);
     return expr_attr(ret, t);
 }
+
+ExprAttr call_as_value(ExprAttr call, int line, int col)
+{
+    if (call.type.kind != T_VOID)
+        return call;
+    
+    diag_error(D_SEMANTIC, line, col,
+               "the call returns no value ('empty') but is used as a value");
+
+    return expr_error();
+}

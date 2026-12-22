@@ -50,4 +50,5 @@ slice (mozzarella i = 0; i < order.count; i = i + 1) {
     }
 }
 
+empty deliver(dough name, ranch amount) { }
 deliver(order.pizza.name, bill);
