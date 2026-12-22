@@ -154,6 +154,133 @@ static char *lit_string(const char *s)
     out[n + 2] = '\0';
     return out;
 }
+
+/* ---- Expressions (T2.4) ----------------------------------------------
+ * Every operator checks its operand types, reports "improper usage" (R4.2)
+ * at the operator, and emits one quad into a new temp, e.g. ADD a, b, t1.
+ *
+ * One mistake, one message: an operand of type T_ERROR was already
+ * reported, so it never causes a second message. A comparison or a logical
+ * operator always gives bool (its type does not depend on the operands), so
+ * the expression around it can still be checked; a bad arithmetic
+ * operation gives T_ERROR. The quad is emitted even after an error; main.c
+ * prints quads only for programs without lexical or syntax errors. */
+
+typedef enum
+{
+    OP_ARITH,    /* + - * /   int/float -> int or float      */
+    OP_MOD,      /* %         int, int -> int                */
+    OP_RELATION, /* < > <= >= numbers or chars -> bool       */
+    OP_EQUALITY, /* == !=     numbers or the same type -> bool */
+    OP_LOGIC     /* && ||     bool, bool -> bool             */
+} OpKind;
+
+static bool is_kind(Type t, TypeKind k) { return t.kind == k; }
+
+static ExprAttr binary_op(const char *quad, const char *text, OpKind kind,
+                          ExprAttr a, ExprAttr b, YYLTYPE at)
+{
+    Type x = a.type, y = b.type;
+    bool numeric = type_is_numeric(x) && type_is_numeric(y);
+    bool ok = false;
+    Type result = type_make(T_BOOL);
+
+    switch (kind)
+    {
+    case OP_ARITH:
+        ok = numeric;
+        result = !ok ? type_error()
+                     : type_make(is_kind(x, T_FLOAT) || is_kind(y, T_FLOAT) ? T_FLOAT : T_INT);
+        break;
+    case OP_MOD:
+        ok = is_kind(x, T_INT) && is_kind(y, T_INT);
+        result = ok ? type_make(T_INT) : type_error();
+        break;
+    case OP_RELATION:
+        ok = numeric || (is_kind(x, T_CHAR) && is_kind(y, T_CHAR));
+        break;
+    case OP_EQUALITY:
+        ok = numeric || (type_equal(x, y) && !is_kind(x, T_VOID));
+        break;
+    case OP_LOGIC:
+        ok = is_kind(x, T_BOOL) && is_kind(y, T_BOOL);
+        break;
+    }
+
+    if (type_is_error(x) || type_is_error(y))
+    {
+        ok = true; /* already reported */
+        if (kind == OP_ARITH || kind == OP_MOD)
+            result = type_error(); /* int or float? unknown */
+    }
+    if (!ok)
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "improper use of '%s': operands are %s and %s",
+                   text, type_name(x), type_name(y));
+
+    char *t = new_temp();
+    quad_emit(quad, a.place, b.place, t);
+    return expr_attr(result, t);
+}
+
+/* Unary '-' (NEG: int/float, keeps the type) and '!' (NOT: bool -> bool). */
+static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE at)
+{
+    bool is_not = text[0] == '!';
+    bool ok = is_not ? is_kind(a.type, T_BOOL) : type_is_numeric(a.type);
+    Type result = is_not ? type_make(T_BOOL) : a.type;
+
+    if (type_is_error(a.type))
+        ok = true; /* already reported; '-' keeps T_ERROR, '!' gives bool */
+    else if (!ok)
+    {
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "improper use of '%s': operand is %s", text, type_name(a.type));
+        if (!is_not)
+            result = type_error();
+    }
+
+    char *t = new_temp();
+    quad_emit(quad, a.place, NULL, t);
+    return expr_attr(result, t);
+}
+
+/* ---- Declarations (T2.3) ---------------------------------------------
+ * Adds the name to the current scope: SYM_CONST for secretSauce, SYM_OBJECT
+ * for a class type, SYM_VAR otherwise. Reports a redeclaration in the same
+ * scope (R4.1). With an initializer: checks the type (int -> float is the
+ * only conversion), emits ASSIGN value, , name and marks it initialized.
+ * `at` is the position of the declared name.
+ *
+ * Not here yet, waiting for M4:
+ *   - an unknown class type (Banana b;) is checked by M4's check_class_type
+ *     (T4.4) once classes are in the symbol table;
+ *   - a declaration inside a class body should become SYM_ATTR (T4.3). */
+static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
+                    const ExprAttr *init)
+{
+    SymKind kind = is_const ? SYM_CONST : (t.kind == T_CLASS ? SYM_OBJECT : SYM_VAR);
+    Symbol *s = sym_insert(name, kind, t, at.first_line);
+
+    if (s == NULL)
+    {
+        Symbol *old = sym_lookup_local(name);
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "'%s' is already declared in this scope (line %d)",
+                   name, old ? old->line : 0);
+    }
+
+    if (init == NULL)
+        return;
+
+    if (!type_assignable(t, init->type))
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "cannot initialize '%s' of type %s with a value of type %s",
+                   name, type_name(t), type_name(init->type));
+    quad_emit("ASSIGN", init->place, NULL, name);
+    if (s != NULL)
+        s->initialized = true;
+}
 }
 
 %left  OR
@@ -202,9 +329,9 @@ static char *lit_string(const char *s)
     ;
 
     decl
-    : type IDENT ';'
-    | type IDENT '=' expr ';'
-    | KW_CONST type IDENT '=' expr ';' /* constants need an initializer */
+    : type IDENT ';'                   { declare($1, $2, @2, false, NULL); }
+    | type IDENT '=' expr ';'          { declare($1, $2, @2, false, &$4); }
+    | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); } /* constants need an initializer */
     | error ';' { yyerrok; }           /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
@@ -213,24 +340,26 @@ static char *lit_string(const char *s)
     * expr literal assignment lvalue
     * ====================================================================== */
 
+    /* Each operator: type check + one quad into a new temp (helpers above).
+     * @2 / @1 is the operator's position, used in error messages. */
     expr
-    : expr OR expr
-    | expr AND expr
-    | expr EQ expr
-    | expr NE expr
-    | expr '<' expr
-    | expr '>' expr
-    | expr LE expr
-    | expr GE expr
-    | expr '+' expr
-    | expr '-' expr
-    | expr '*' expr
-    | expr '/' expr
-    | expr '%' expr
-    | '-' expr %prec UMINUS { $$ = $2; } /* T2.4: type check and NEG quad */
-    | '!' expr              { $$ = $2; } /* T2.4: type check and NOT quad */
-    | literal
-    | postfix
+    : expr OR expr  { $$ = binary_op("OR",  "||", OP_LOGIC,    $1, $3, @2); }
+    | expr AND expr { $$ = binary_op("AND", "&&", OP_LOGIC,    $1, $3, @2); }
+    | expr EQ expr  { $$ = binary_op("EQ",  "==", OP_EQUALITY, $1, $3, @2); }
+    | expr NE expr  { $$ = binary_op("NE",  "!=", OP_EQUALITY, $1, $3, @2); }
+    | expr '<' expr { $$ = binary_op("LT",  "<",  OP_RELATION, $1, $3, @2); }
+    | expr '>' expr { $$ = binary_op("GT",  ">",  OP_RELATION, $1, $3, @2); }
+    | expr LE expr  { $$ = binary_op("LE",  "<=", OP_RELATION, $1, $3, @2); }
+    | expr GE expr  { $$ = binary_op("GE",  ">=", OP_RELATION, $1, $3, @2); }
+    | expr '+' expr { $$ = binary_op("ADD", "+",  OP_ARITH,    $1, $3, @2); }
+    | expr '-' expr { $$ = binary_op("SUB", "-",  OP_ARITH,    $1, $3, @2); }
+    | expr '*' expr { $$ = binary_op("MUL", "*",  OP_ARITH,    $1, $3, @2); }
+    | expr '/' expr { $$ = binary_op("DIV", "/",  OP_ARITH,    $1, $3, @2); }
+    | expr '%' expr { $$ = binary_op("MOD", "%",  OP_MOD,      $1, $3, @2); }
+    | '-' expr %prec UMINUS { $$ = unary_op("NEG", "-", $2, @1); }
+    | '!' expr              { $$ = unary_op("NOT", "!", $2, @1); }
+    | literal { $$ = $1; }
+    | postfix { $$ = $1; }
     ;
 
     /* A literal needs no quad: its place is its own text, e.g. ASSIGN 5, , x */

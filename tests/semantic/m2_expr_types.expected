@@ -1,0 +1,10 @@
+Semantic error at line 13, column 24: improper use of '+': operands are string and int
+Semantic error at line 14, column 15: improper use of '%': operands are float and int
+Semantic error at line 15, column 14: improper use of '<': operands are char and int
+Semantic error at line 16, column 14: improper use of '==': operands are string and int
+Semantic error at line 17, column 12: improper use of '&&': operands are int and bool
+Semantic error at line 18, column 10: improper use of '!': operand is int
+Semantic error at line 19, column 16: improper use of '-': operand is string
+Semantic error at line 20, column 14: improper use of '+': operands are bool and bool
+Semantic error at line 23, column 21: improper use of '+': operands are string and int
+Semantic error at line 24, column 15: improper use of '<': operands are string and int

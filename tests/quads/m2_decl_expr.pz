@@ -1,0 +1,10 @@
+// M2 (T2.3, T2.4): quads for declarations and expressions.
+mozzarella x = 2 + 3 * 4;              // Phase2-Work-Division.md M2 definition of done
+ranch f = 1 + 2.5 / 2;
+ranch whole = 3;                       // int -> float (ITOF is a bonus; not emitted)
+oven b = 1 < 2 && !(3 == 4) || hot;
+mozzarella n = -(7 % 3);
+olive c = '\n';
+dough s = "say \"cheese\"";
+secretSauce ranch PI = 3.14;
+mozzarella later;

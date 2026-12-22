@@ -1,5 +1,6 @@
 /* Unit tests for types.c (M2, T2.1). Run with `make unit`. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "types.h"
 
@@ -59,7 +60,13 @@ int main(void)
     /* ExprAttr */
     ExprAttr e = expr_attr(f, "t1");
     CHECK(e.type.kind == T_FLOAT && strcmp(e.place, "t1") == 0 && e.sym == NULL, "expr_attr");
-    CHECK(type_is_error(expr_error().type), "expr_error has T_ERROR");
+    ExprAttr bad = expr_error();
+    CHECK(type_is_error(bad.type) && strcmp(bad.place, "?") == 0, "expr_error has T_ERROR and place ?");
+    ExprAttr bad2 = expr_error();
+    CHECK(bad.place != bad2.place, "each expr_error gets its own place");
+    free(bad.place); /* must not crash: places are heap strings (M1 review note 1) */
+    free(bad2.place);
+    passed++;
 
     /* ArgList */
     ArgList *args = arglist_new();
