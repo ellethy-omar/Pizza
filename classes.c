@@ -6,6 +6,7 @@
 #include "diag.h"
 #include "quad.h"
 #include "symtab.h"
+#include "vars.h"
 
 typedef struct
 {
@@ -326,7 +327,7 @@ ExprAttr name_value(const char *name, int line, int col)
         diag_error(D_SEMANTIC, line, col, "'%s' is an attribute, use 'my.%s'", name, name);
         return expr_error();
     }
-    s->used = true;
+    use_variable(s, line, col); /* M2 (T2.6): marks it used; use before initialization */
     ExprAttr value = expr_attr(s->type, copy_text(name));
     value.sym = s;
     return value;

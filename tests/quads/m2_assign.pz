@@ -1,0 +1,18 @@
+// M2 (T2.5): quads for assignment statements.
+mozzarella n;
+ranch f;
+oven ok = cold;
+dough s;
+
+n = 5;                         // ASSIGN of a literal
+n = n + 1;                     // the value is computed first, then stored
+f = n;                         // int -> float (ITOF is a bonus; not emitted)
+f = (f + 2) * -n;
+ok = n >= 10 || !ok;
+s = "done";
+{
+    n = n * 2;                 // a global, assigned from inside a block
+    {
+        f = f / 2.0;
+    }
+}

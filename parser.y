@@ -50,6 +50,7 @@ void yyerror(const char *msg);
     /* Values of grammar rules (Phase 2, T2.1) */
     Type       ty;      /* type, prim_type */
     ExprAttr   ex;      /* expr, literal, postfix, call: {type, place, sym} */
+    LValue     lv;      /* lvalue: where an assignment stores its value */
     Symbol    *sym;     /* a symbol-table entry (M4: classes, functions) */
     ArgList   *args;    /* args_opt, args: call arguments in order */
     ParamList *params;
@@ -70,6 +71,7 @@ void yyerror(const char *msg);
  * Rules not listed here carry no value. */
 %type <ty>   type prim_type                 /* section A (M2) */
 %type <ex>   expr literal                   /* section B (M2) */
+%type <lv>   lvalue                         /* section B (M2); member part: M4 */
 %type <ex>   postfix call                   /* section D (M4) */
 %type <args> args_opt args                  /* section D (M4, M1 T1.9) */
 %type <params> params_opt params
@@ -257,10 +259,10 @@ static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE
  * only conversion), emits ASSIGN value, , name and marks it initialized.
  * `at` is the position of the declared name.
  *
- * Not here yet, waiting for M4:
- *   - an unknown class type (Banana b;) is checked by M4's check_class_type
- *     (T4.4) once classes are in the symbol table;
- *   - a declaration inside a class body should become SYM_ATTR (T4.3). */
+ * Done elsewhere by M4: an unknown class type (Banana b;) is reported by
+ * check_class_type in `type : IDENT`, which gives T_ERROR so the initializer
+ * adds no second message; declarations inside a class body go through
+ * attr_declare (SYM_ATTR) instead of this function. */
 static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
                     const ExprAttr *init)
 {
@@ -285,6 +287,63 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
     quad_emit("ASSIGN", init->place, NULL, name);
     if (s != NULL)
         s->initialized = true;
+}
+
+/* ---- Assignment (T2.5) -----------------------------------------------
+ * lvalue : IDENT. The name must be declared (nearest scope outward) and
+ * must be something that holds a value; a secretSauce constant cannot be
+ * assigned. Each problem is reported once, at the name, and the LValue
+ * gets T_ERROR so the assignment adds no second message. */
+static LValue lvalue_name(char *name, YYLTYPE at)
+{
+    LValue lv = {type_error(), name, NULL, NULL};
+    Symbol *s = sym_lookup(name);
+
+    if (s == NULL)
+    {
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "'%s' is not declared", name);
+        return lv;
+    }
+    lv.sym = s;
+    switch (s->kind)
+    {
+    case SYM_VAR:
+    case SYM_PARAM:
+    case SYM_OBJECT:
+    case SYM_ATTR: /* a plain attribute name inside a method (M4) */
+        lv.type = s->type;
+        break;
+    case SYM_CONST:
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "cannot assign to constant '%s' (declared with secretSauce at line %d)",
+                   name, s->line);
+        break;
+    default: /* function, class, method, constructor */
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "cannot assign to '%s': it is not a variable", name);
+        break;
+    }
+    return lv;
+}
+
+/* lvalue '=' expr: type check (int -> float only), then
+ * ASSIGN value, , name   or, for a member,   SETF object, attr, value.
+ * The target counts as initialized afterwards. `at` is the '=' position. */
+static void assign(LValue lv, ExprAttr value, YYLTYPE at)
+{
+    if (!type_assignable(lv.type, value.type))
+        diag_error(D_SEMANTIC, at.first_line, at.first_column,
+                   "cannot assign a value of type %s to '%s' of type %s",
+                   type_name(value.type), lv.name, type_name(lv.type));
+
+    if (lv.object != NULL)
+        quad_emit("SETF", lv.object, lv.name, value.place);
+    else
+        quad_emit("ASSIGN", value.place, NULL, lv.name);
+
+    if (lv.sym != NULL)
+        lv.sym->initialized = true;
 }
 }
 
@@ -381,13 +440,13 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
 
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
     assignment
-    : lvalue '=' expr
+    : lvalue '=' expr { assign($1, $3, @2); }
     | postfix '.' IDENT '=' expr
         { member_assign($1, $3, $5, @3.first_line, @3.first_column); }
     ;
 
     lvalue
-    : IDENT
+    : IDENT { $$ = lvalue_name($1, @1); }
     ;
 
     /* ======================================================================

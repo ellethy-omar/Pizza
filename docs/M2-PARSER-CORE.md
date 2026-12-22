@@ -146,6 +146,8 @@ The grammar checks shape only. These parse in Phase I and are left to the semant
 - assigning to a constant: `SIZE = 5;`
 - relational chains on non-booleans: `a < b < c`
 
+**Phase II status:** all five are now reported by the semantic analyzer (the grammar is unchanged). The messages, the type rules, the quadruples and the design decisions behind them (for example, "used before initialization" follows program text order, and objects are not checked for it) are in `docs/M2-PHASE2.md`.
+
 ## 8. Tests
 
 | Valid (`tests/valid/`) | Covers |

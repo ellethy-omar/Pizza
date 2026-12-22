@@ -1,0 +1,20 @@
+// M2 check 2 (T2.3): a declaration's initializer has the wrong type.
+
+// Correct
+ranch price = 9.5;
+ranch whole = 3;                       // int -> float is the only automatic conversion
+oven open = 1 < 2;
+olive grade = 'A';
+dough name = "margherita";
+secretSauce ranch PI = 3.14;
+
+// Wrong: one error each
+oven ready = 5;
+mozzarella slices = 2.5;               // float -> int is not automatic
+olive letter = "A";
+dough label = 'x';
+mozzarella flag = hot;
+secretSauce mozzarella LIMIT = hot;    // constants are checked too
+
+// The initializer's own error is reported once, not again by the declaration
+mozzarella bad = "a" + 1;

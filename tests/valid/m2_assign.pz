@@ -7,6 +7,7 @@ mozzarella count = 2;
 ranch discount = 1.5;
 oven flag = hot;
 dough name = "";
+ranch weight;
 mozzarella p_size = 4;
 Box p = bake Box();
 
@@ -15,6 +16,8 @@ x = x + 1;
 total = price * count - discount;
 flag = !flag;
 name = "margherita";
+weight = 3;                     // int -> float is allowed
+weight = weight * 1.5;
 
 // member assignment: postfix '.' IDENT '=' expr
 p.x = 5;

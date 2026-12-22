@@ -1,0 +1,21 @@
+// M2: a small realistic program using only declarations, expressions and
+// assignments (control flow is M3's, classes M4's): an order's total price.
+secretSauce ranch TAX = 0.14;
+secretSauce mozzarella FREE_DELIVERY = 200;
+
+mozzarella pizzas = 3;
+ranch pizza_price = 85.5;
+mozzarella drinks = 2;
+ranch drink_price = 15;
+oven has_coupon = hot;
+
+ranch subtotal = pizzas * pizza_price + drinks * drink_price;
+ranch discount;
+discount = 0;
+{
+    ranch percent = 10;
+    discount = subtotal * percent / 100;
+}
+ranch total = (subtotal - discount) * (1 + TAX);
+oven free_delivery = total >= FREE_DELIVERY && !has_coupon || pizzas > 5;
+mozzarella leftover = pizzas % 2;

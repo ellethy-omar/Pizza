@@ -1,0 +1,10 @@
+// M2: one mistake gives one message. T_ERROR (an already reported error)
+// is accepted silently by every operator, declaration and assignment.
+mozzarella n;
+oven ok;
+
+mozzarella a = ("x" + 1) * 2 + 3 - -4;     // only the first '+'
+ok = ("x" < 1) && hot || !cold;            // only '<'; a comparison still gives bool
+n = -("x" * 2) % 3;                        // only '*'
+oven b = !("x" - 1) == hot;                // only '-'
+missing = "x" + 1;                         // the name and the '+': two separate mistakes
