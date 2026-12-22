@@ -21,6 +21,7 @@
 #include "symtab.h"
 #include "quad.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 #include "tokens.h"
 #include "calls.h"    /* M1 (T1.9): call checks and quads */
 
@@ -191,7 +192,7 @@ static char *lit_int(long long v)
 {
     char buf[32];
     snprintf(buf, sizeof buf, "%lld", v);
-    return strdup(buf);
+    return xstrdup(buf);
 }
 
 /* Shortest text that reads back as the same double, always with a '.'
@@ -207,7 +208,7 @@ static char *lit_float(double v)
     }
     if (!strpbrk(buf, ".eEn")) /* n: inf/nan */
         strcat(buf, ".0");
-    return strdup(buf);
+    return xstrdup(buf);
 }
 
 /* 'a', '\n', '\'' ... (the escapes the lexer accepts) */
@@ -216,30 +217,25 @@ static char *lit_char(long long c)
     char buf[16];
     switch (c)
     {
-    case '\n': return strdup("'\\n'");
-    case '\t': return strdup("'\\t'");
-    case '\r': return strdup("'\\r'");
-    case '\0': return strdup("'\\0'");
-    case '\\': return strdup("'\\\\'");
-    case '\'': return strdup("'\\''");
+    case '\n': return xstrdup("'\\n'");
+    case '\t': return xstrdup("'\\t'");
+    case '\r': return xstrdup("'\\r'");
+    case '\0': return xstrdup("'\\0'");
+    case '\\': return xstrdup("'\\\\'");
+    case '\'': return xstrdup("'\\''");
     }
     if (c >= 32 && c < 127)
         snprintf(buf, sizeof buf, "'%c'", (int)c);
     else
         snprintf(buf, sizeof buf, "'\\x%02llX'", c & 0xFF);
-    return strdup(buf);
+    return xstrdup(buf);
 }
 
 /* "text" with its escapes kept as written */
 static char *lit_string(const char *s)
 {
     size_t n = strlen(s);
-    char *out = malloc(n + 3);
-    if (!out)
-    {
-        fprintf(stderr, "parser: out of memory\n");
-        exit(2);
-    }
+    char *out = xmalloc(n + 3);
     out[0] = '"';
     memcpy(out + 1, s, n);
     out[n + 1] = '"';
@@ -268,6 +264,23 @@ typedef enum
 } OpKind;
 
 static bool is_kind(Type t, TypeKind k) { return t.kind == k; }
+
+/* A literal's place is its text, and lit_int/lit_float write every zero
+ * (0, 00, 0.000) in one of these two ways. */
+static bool is_zero_literal(const char *place)
+{
+    return strcmp(place, "0") == 0 || strcmp(place, "0.0") == 0;
+}
+
+/* Extra check: `x / 0`, `x % 0`. Only a literal zero is caught, since values
+ * are not computed at compile time. Skipped after a lexical error, because
+ * the lexer hands over a bad number as a placeholder 0. */
+static void check_zero_divisor(char op, const char *divisor, YYLTYPE at)
+{
+    if ((op == '/' || op == '%') && is_zero_literal(divisor) && diag_count(D_LEXICAL) == 0)
+        diag_error(D_SEMANTIC, at.first_line, at.first_column, "%s by zero",
+                   op == '/' ? "division" : "modulo");
+}
 
 static ExprAttr binary_op(const char *quad, const char *text, OpKind kind,
                           ExprAttr a, ExprAttr b, YYLTYPE at)
@@ -309,6 +322,8 @@ static ExprAttr binary_op(const char *quad, const char *text, OpKind kind,
         diag_error(D_SEMANTIC, at.first_line, at.first_column,
                    "improper use of '%s': operands are %s and %s",
                    text, type_name(x), type_name(y));
+    else if (!type_is_error(result))
+        check_zero_divisor(text[0], b.place, at);
 
     char *t = new_temp();
     quad_emit(quad, a.place, b.place, t);
@@ -520,7 +535,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | FLOAT_LIT  { $$ = expr_attr(type_make(T_FLOAT),  lit_float($1)); }
     | CHAR_LIT   { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
     | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT   { $$ = expr_attr(type_make(T_BOOL),   strdup($1 ? "true" : "false")); }
+    | BOOL_LIT   { $$ = expr_attr(type_make(T_BOOL),   xstrdup($1 ? "true" : "false")); }
     ;
 
     /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
@@ -804,7 +819,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     : INT_LIT     { $$ = expr_attr(type_make(T_INT),    lit_int($1)); }
     | CHAR_LIT    { $$ = expr_attr(type_make(T_CHAR),   lit_char($1)); }
     | STRING_LIT  { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT    { $$ = expr_attr(type_make(T_BOOL),   strdup($1 ? "true" : "false")); }
+    | BOOL_LIT    { $$ = expr_attr(type_make(T_BOOL),   xstrdup($1 ? "true" : "false")); }
     | '-' INT_LIT { $$ = expr_attr(type_make(T_INT),    lit_int(-$2)); }
     ;
 

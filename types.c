@@ -1,21 +1,9 @@
 /*
  * types.c - see types.h (owner: M2, task T2.1).
  */
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "types.h"
-
-static void *xrealloc(void *p, size_t size)
-{
-    void *q = realloc(p, size);
-    if (!q)
-    {
-        fprintf(stderr, "types: out of memory\n");
-        exit(2);
-    }
-    return q;
-}
+#include "memoryAllocation.h"
 
 /* ---------------------------------------------------------------- Type */
 
@@ -101,17 +89,14 @@ ExprAttr expr_attr(Type t, char *place)
 ExprAttr expr_error(void)
 {
     /* A heap copy like every other place, so freeing a place is always safe */
-    char *place = xrealloc(NULL, 2);
-    place[0] = '?';
-    place[1] = '\0';
-    return expr_attr(type_error(), place);
+    return expr_attr(type_error(), xstrdup("?"));
 }
 
 /* ------------------------------------------------------------- ArgList */
 
 ArgList *arglist_new(void)
 {
-    ArgList *list = xrealloc(NULL, sizeof *list);
+    ArgList *list = xmalloc(sizeof *list);
     list->count = 0;
     list->capacity = 0;
     list->items = NULL;
@@ -120,11 +105,7 @@ ArgList *arglist_new(void)
 
 ArgList *arglist_append(ArgList *list, ExprAttr arg)
 {
-    if (list->count == list->capacity)
-    {
-        list->capacity = list->capacity ? 2 * list->capacity : 4;
-        list->items = xrealloc(list->items, (size_t)list->capacity * sizeof *list->items);
-    }
+    list->items = grow_array(list->items, list->count, &list->capacity, 4, sizeof *list->items);
     list->items[list->count++] = arg;
     return list;
 }

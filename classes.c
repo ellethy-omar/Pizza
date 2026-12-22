@@ -4,6 +4,7 @@
 #include "calls.h"
 #include "classes.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 #include "quad.h"
 #include "symtab.h"
 #include "vars.h"
@@ -31,20 +32,9 @@ static Symbol *current_class_symbol = NULL;
 static Scope *current_members = NULL;
 static int new_before_ctor_line = 0;
 
-static void *xrealloc(void *old, size_t size)
-{
-    void *p = realloc(old, size);
-    if (p == NULL)
-    {
-        fprintf(stderr, "classes: out of memory\n");
-        exit(2);
-    }
-    return p;
-}
-
 ParamList *paramlist_new(void)
 {
-    ParamList *list = xrealloc(NULL, sizeof *list);
+    ParamList *list = xmalloc(sizeof *list);
     list->count = 0;
     list->capacity = 0;
     list->items = NULL;
@@ -53,11 +43,7 @@ ParamList *paramlist_new(void)
 
 ParamList *paramlist_append(ParamList *list, Type type, char *name, int line, int col)
 {
-    if (list->count == list->capacity)
-    {
-        list->capacity = list->capacity ? 2 * list->capacity : 4;
-        list->items = xrealloc(list->items, (size_t)list->capacity * sizeof *list->items);
-    }
+    list->items = grow_array(list->items, list->count, &list->capacity, 4, sizeof *list->items);
     Param p = {name, type, line, col};
     list->items[list->count++] = p;
     return list;
@@ -68,15 +54,9 @@ static char *make_label(const char *cls, const char *name)
     const char *owner = cls ? cls : "";
     const char *dot = cls ? "." : "";
     size_t size = strlen(owner) + strlen(dot) + strlen(name) + 1;
-    char *label = xrealloc(NULL, size);
+    char *label = xmalloc(size);
     snprintf(label, size, "%s%s%s", owner, dot, name);
     return label;
-}
-
-static char *copy_text(const char *s)
-{
-    size_t size = strlen(s) + 1;
-    return memcpy(xrealloc(NULL, size), s, size);
 }
 
 static void report_duplicate(const char *name, int line, int col)
@@ -96,7 +76,7 @@ static void declare_callable(SymKind kind, Type ret, const char *name, const Par
     if (params->count == 0)
         return;
     s->param_count = params->count;
-    s->param_type = xrealloc(NULL, (size_t)params->count * sizeof *s->param_type);
+    s->param_type = xmalloc((size_t)params->count * sizeof *s->param_type);
     for (int i = 0; i < params->count; i++)
         s->param_type[i] = params->items[i].type;
 }
@@ -206,12 +186,12 @@ char *class_begin(char *name, int line, int col)
     {
         report_duplicate(name, line, col);
         Symbol unlisted = {.name = name, .kind = SYM_CLASS, .type = type_class(name), .line = line};
-        cls = xrealloc(NULL, sizeof *cls);
+        cls = xmalloc(sizeof *cls);
         *cls = unlisted;
     }
     else
     {
-        ClassNode *node = xrealloc(NULL, sizeof *node);
+        ClassNode *node = xmalloc(sizeof *node);
         node->cls = cls;
         node->next = declared_classes;
         declared_classes = node;
@@ -328,7 +308,7 @@ ExprAttr name_value(const char *name, int line, int col)
         return expr_error();
     }
     use_variable(s, line, col); /* M2 (T2.6): marks it used; use before initialization */
-    ExprAttr value = expr_attr(s->type, copy_text(name));
+    ExprAttr value = expr_attr(s->type, xstrdup(name));
     value.sym = s;
     return value;
 }
@@ -340,7 +320,7 @@ ExprAttr this_value(int line, int col)
         diag_error(D_SEMANTIC, line, col, "'my' used outside a class");
         return expr_error();
     }
-    return expr_attr(type_class(current_class), copy_text("my"));
+    return expr_attr(type_class(current_class), xstrdup("my"));
 }
 
 static Symbol *class_of_type(const char *name)

@@ -3,8 +3,8 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "quad.h"
+#include "memoryAllocation.h"
 
 #define OP_WIDTH 8 /* longest opcode: ENDCLASS */
 
@@ -20,33 +20,17 @@ static int enabled = 1; /* cleared by quad_disable() */
 static int next_temp = 1;
 static int next_label = 1;
 
-static void *xmalloc(void *old, size_t size)
-{
-    void *p = realloc(old, size);
-    if (p == NULL)
-    {
-        fprintf(stderr, "quad: out of memory\n");
-        exit(2);
-    }
-    return p;
-}
-
+/* Own copy of a quad field; NULL means an empty field. */
 static char *copy(const char *s)
 {
-    const char *t = s ? s : "";
-    size_t n = strlen(t) + 1;
-    return memcpy(xmalloc(NULL, n), t, n);
+    return xstrdup(s ? s : "");
 }
 
 void quad_emit(const char *op, const char *a1, const char *a2, const char *res)
 {
     if (!enabled)
         return;
-    if (count == capacity)
-    {
-        capacity = capacity ? 2 * capacity : 64;
-        quads = xmalloc(quads, (size_t)capacity * sizeof *quads);
-    }
+    quads = grow_array(quads, count, &capacity, 64, sizeof *quads);
     Quad *q = &quads[count++];
     q->op = copy(op);
     q->a1 = copy(a1);

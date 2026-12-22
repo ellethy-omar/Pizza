@@ -21,8 +21,8 @@ TARGET = pizza
 BISONFLAGS = -Werror=conflicts-sr -Werror=conflicts-rr
 
 # Hand-written modules.
-MODULES = main.c symtab.c types.c quad.c diag.c tokens.c calls.c classes.c vars.c
-HEADERS = symtab.h types.h quad.h diag.h tokens.h calls.h classes.h vars.h
+MODULES = main.c symtab.c types.c quad.c diag.c tokens.c calls.c classes.c vars.c memoryAllocation.c
+HEADERS = symtab.h types.h quad.h diag.h tokens.h calls.h classes.h vars.h memoryAllocation.h
 
 GENERATED = parser.tab.c parser.tab.h parser.output lex.yy.c
 UNIT_BINS = tests/unit/test_diag tests/unit/test_symtab tests/unit/test_types tests/unit/test_quad tests/unit/test_calls
@@ -40,20 +40,20 @@ lex.yy.c: lexer.l parser.tab.h
 $(TARGET): parser.tab.c parser.tab.h lex.yy.c $(MODULES) $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ parser.tab.c lex.yy.c $(MODULES)
 
-tests/unit/test_diag: tests/unit/test_diag.c diag.c diag.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_diag.c diag.c
+tests/unit/test_diag: tests/unit/test_diag.c diag.c diag.h memoryAllocation.c memoryAllocation.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_diag.c diag.c memoryAllocation.c
 
-tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h diag.c diag.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c diag.c
+tests/unit/test_symtab: tests/unit/test_symtab.c symtab.c symtab.h types.c types.h diag.c diag.h memoryAllocation.c memoryAllocation.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_symtab.c symtab.c types.c diag.c memoryAllocation.c
 
-tests/unit/test_types: tests/unit/test_types.c types.c types.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_types.c types.c
+tests/unit/test_types: tests/unit/test_types.c types.c types.h memoryAllocation.c memoryAllocation.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_types.c types.c memoryAllocation.c
 
-tests/unit/test_quad: tests/unit/test_quad.c quad.c quad.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_quad.c quad.c
+tests/unit/test_quad: tests/unit/test_quad.c quad.c quad.h memoryAllocation.c memoryAllocation.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_quad.c quad.c memoryAllocation.c
 
-tests/unit/test_calls: tests/unit/test_calls.c calls.c calls.h diag.c diag.h quad.c quad.h symtab.c symtab.h types.c types.h
-	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_calls.c calls.c diag.c quad.c symtab.c types.c
+tests/unit/test_calls: tests/unit/test_calls.c calls.c calls.h diag.c diag.h quad.c quad.h symtab.c symtab.h types.c types.h memoryAllocation.c memoryAllocation.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/unit/test_calls.c calls.c diag.c quad.c symtab.c types.c memoryAllocation.c
 
 unit: $(UNIT_BINS)
 	@for t in $(UNIT_BINS); do echo "== $$t"; ./$$t || exit 1; done

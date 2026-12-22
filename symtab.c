@@ -1,5 +1,6 @@
 #include "symtab.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -18,17 +19,12 @@ bool in_function_body = false;
 static Scope *make_scope(ScopeKind k, const char *owner)
 {
     /* 1. Create the new scope in memory */
-    Scope *s = malloc(sizeof(Scope));
-    if (s == NULL)
-    {
-        fprintf(stderr, "make_scope: out of memory\n");
-        exit(1);
-    }
+    Scope *s = xmalloc(sizeof(Scope));
 
     /* 2. Fill in its fields */
     s->id = next_scope_id++;
     s->kind = k;
-    s->owner = owner ? strdup(owner) : NULL;
+    s->owner = owner ? xstrdup(owner) : NULL;
     s->parent = current_scope; /* NULL for the global scope */
     s->first_symbol = NULL;
     s->last_symbol = NULL; /* empty pile has no last card either */
@@ -177,15 +173,10 @@ Symbol *sym_insert(const char *name, SymKind k, Type t, int line)
         return NULL;
 
     /* allocate the card */
-    Symbol *s = malloc(sizeof(Symbol));
-    if (s == NULL)
-    {
-        fprintf(stderr, "sym_insert: out of memory\n");
-        exit(1);
-    }
+    Symbol *s = xmalloc(sizeof(Symbol));
 
     /* fill in every field */
-    s->name = strdup(name); /* own copy of the string */
+    s->name = xstrdup(name); /* own copy of the string */
     s->kind = k;
     s->type = t; /* struct copied by value */
     s->scope_id = current_scope->id;
@@ -196,12 +187,6 @@ Symbol *sym_insert(const char *name, SymKind k, Type t, int line)
     s->param_count = 0; /* M4 fills these in for functions */
     s->param_type = NULL;
     s->members = NULL; /* set for classes */
-
-    if (s->name == NULL) /* strdup can fail too */
-    {
-        fprintf(stderr, "sym_insert: out of memory\n");
-        exit(1);
-    }
 
     /* add it to the end of the pile */
     if (current_scope->last_symbol == NULL)

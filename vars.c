@@ -1,10 +1,10 @@
 /*
  * vars.c - see vars.h (owner: M2, task T2.6).
  */
-#include <stdio.h>
 #include <stdlib.h>
 #include "vars.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 
 /* Variables already reported as used before initialization: one message
  * per variable, not one per read. */
@@ -22,16 +22,7 @@ static bool already_reported(const Symbol *s)
 
 static void remember(const Symbol *s)
 {
-    if (reported_count == reported_capacity)
-    {
-        reported_capacity = reported_capacity ? 2 * reported_capacity : 16;
-        reported = realloc(reported, (size_t)reported_capacity * sizeof *reported);
-        if (reported == NULL)
-        {
-            fprintf(stderr, "vars: out of memory\n");
-            exit(2);
-        }
-    }
+    reported = grow_array(reported, reported_count, &reported_capacity, 16, sizeof *reported);
     reported[reported_count++] = s;
 }
 

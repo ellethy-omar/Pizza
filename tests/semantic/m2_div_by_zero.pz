@@ -1,0 +1,20 @@
+// M2 extra check: division or modulo by a literal zero
+
+// Correct: no errors on these lines
+mozzarella x = 10;
+mozzarella zeroOnTop = 0 / x;    // zero is the dividend
+ranch small = x / 0.5;           // not zero
+mozzarella ten = x % 10;
+mozzarella times = x * 0;        // only / and % are checked
+
+// Wrong: exactly one error each, reported at the operator
+mozzarella a = x / 0;
+mozzarella b = x % 0;
+ranch c = 2.5 / 0.0;
+ranch d = x / 0.000;             // every spelling of zero
+mozzarella e = x / (0);
+mozzarella f = 1 + x / 0 * 2;    // the result is still an int: no second error
+oven g = x / 0;                  // two mistakes: the zero, and an int stored in a bool
+mozzarella h = "a" / 0;          // wrong type: only that is reported
+mozzarella i = 2.5 % 0;          // same
+taste (x / 0 > 1) { }

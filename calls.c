@@ -1,9 +1,8 @@
 /* calls.c - see calls.h (owner: M1, task T1.9). */
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "calls.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 #include "quad.h"
 
 /* "function 'add'", "method 'sum'", "constructor 'Point'" */
@@ -53,18 +52,6 @@ bool check_call_args(const Symbol *callee, const ArgList *args, int line, int co
     return ok;
 }
 
-static char *copy_str(const char *s)
-{
-    size_t n = strlen(s) + 1;
-    char *c = malloc(n);
-    if (c == NULL)
-    {
-        fprintf(stderr, "calls: out of memory\n");
-        exit(2);
-    }
-    return memcpy(c, s, n);
-}
-
 ExprAttr emit_call(const char *name, const char *self, const ArgList *args, Type ret)
 {
     int n = 0;
@@ -85,7 +72,7 @@ ExprAttr emit_call(const char *name, const char *self, const ArgList *args, Type
     if (ret.kind == T_VOID)
     {
         quad_emit("CALL", name, count, NULL);
-        return expr_attr(ret, copy_str(""));
+        return expr_attr(ret, xstrdup(""));
     }
     char *t = new_temp();
     quad_emit("CALL", name, count, t);

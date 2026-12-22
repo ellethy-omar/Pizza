@@ -8,6 +8,7 @@
 #include <errno.h>
 #include "parser.tab.h"
 #include "diag.h"
+#include "memoryAllocation.h"
 
 static int cur_line = 1;
 static int cur_col  = 1;
@@ -198,7 +199,7 @@ ALNUM   [A-Za-z0-9_]
  /*  identifiers */
 
 {ALPHA}{ALNUM}* { 
-    yylval.sval = strdup(yytext); 
+    yylval.sval = xstrdup(yytext); 
     return IDENT;
 }
 
@@ -212,7 +213,7 @@ ALNUM   [A-Za-z0-9_]
 
 \"([^"\\\n]|\\.)*\\? { 
     lex_error(yylloc.first_line, yylloc.first_column, "unterminated string literal"); 
-    yylval.sval = strdup("");  /* keep the parser in step */
+    yylval.sval = xstrdup("");  /* keep the parser in step */
     return STRING_LIT;
 }
 
@@ -379,11 +380,7 @@ static int decode_char(const char *s, int len, int line, int col, long long *out
  * (decision D6: raw text, validated). */
 static char *copy_inner(const char *text, int len)
 {
-    char *s = malloc((size_t)len - 1);
-    if (!s) { 
-        perror("malloc"); 
-        exit(2);
-    }
+    char *s = xmalloc((size_t)len - 1);
 
     memcpy(s, text + 1, (size_t)len - 2);
     s[len - 2] = '\0';

@@ -1,5 +1,6 @@
 /* diag.c - diagnostics module (owner: M1, task T1.1). See diag.h. */
 #include "diag.h"
+#include "memoryAllocation.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -18,18 +19,6 @@ static int record_capacity = 0;
 static int counts[D_WARNING + 1];
 static FILE *echo_out = NULL;
 
-static void *xrealloc(void *p, size_t n)
-{
-    void *q = realloc(p, n);
-    if (q == NULL)
-    {
-        fprintf(stderr, "diag: out of memory\n");
-        exit(2);
-    }
-
-    return q;
-}
-
 /* vsnprintf twice: once to measure, once to fill. */
 static char *vformat(const char *fmt, va_list ap)
 {
@@ -41,7 +30,7 @@ static char *vformat(const char *fmt, va_list ap)
     if (n < 0)
         n = 0;
     
-    char *s = xrealloc(NULL, (size_t)n + 1);
+    char *s = xmalloc((size_t)n + 1);
     vsnprintf(s, (size_t)n + 1, fmt, ap);
     return s;
 }
@@ -82,11 +71,7 @@ static void record(DiagKind k, int line, int col, const char *fmt, va_list ap)
     if (k < D_LEXICAL || k > D_WARNING)
         k = D_SEMANTIC;
 
-    if (record_count == record_capacity)
-    {
-        record_capacity = record_capacity ? record_capacity * 2 : 32;
-        records = xrealloc(records, (size_t)record_capacity * sizeof *records);
-    }
+    records = grow_array(records, record_count, &record_capacity, 32, sizeof *records);
 
     Diag *d = &records[record_count];
     d->kind = k;
@@ -170,7 +155,7 @@ void diag_print_only(FILE *out, unsigned kinds)
     }
 
     /* Sort pointers, not the records, so report order is never lost. */
-    const Diag **order = xrealloc(NULL, (size_t)record_count * sizeof *order);
+    const Diag **order = xmalloc((size_t)record_count * sizeof *order);
     for (int i = 0; i < record_count; i++)
         order[i] = &records[i];
     
