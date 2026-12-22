@@ -1,0 +1,15 @@
+// A taste whose ( is never closed: the parser goes on at the {, so the
+// errors in the body and after it are still reported.
+mozzarella x = 5;
+taste (x > 3 {
+    x = ;
+}
+taste (x > 2 {
+    x = 1;
+} otherwise taste ((x > 1 {
+    x = 2;
+} otherwise {
+    x = 3;
+}
+mozzarella b = 2
+mozzarella c = 3;

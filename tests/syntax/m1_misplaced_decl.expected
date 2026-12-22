@@ -1,0 +1,8 @@
+Syntax error at line 8, column 5: declaration of 'xx' must be at the beginning of a block, before any statement
+Syntax error at line 9, column 17: unexpected ';'
+Syntax error at line 13, column 5: declaration of 'MAX' must be at the beginning of a block, before any statement
+Syntax error at line 14, column 5: declaration of 'p' must be at the beginning of a block, before any statement
+Syntax error at line 23, column 9: declaration of 'first' must be at the beginning of a block, before any statement
+Syntax error at line 25, column 9: declaration of 'second' must be at the beginning of a block, before any statement
+Syntax error at line 28, column 9: declaration of 'last' must be at the beginning of a block, before any statement
+Syntax error at line 34, column 25: unexpected ';'

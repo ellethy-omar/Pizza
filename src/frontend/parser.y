@@ -94,6 +94,16 @@ static void emit_case_tests(void)
     }
 }
 
+/* Opens a switch whose subject could not be parsed: its cases are still
+ * checked against each other, but not against a type. */
+static void switch_push_unknown(void)
+{
+    loop_push(new_label(), loop_count == 0 ? NULL : loop_stack[loop_count - 1].next);
+    loop_stack[loop_count - 1].first_case = case_count;
+    loop_stack[loop_count - 1].subject = "?";
+    loop_stack[loop_count - 1].subject_type = type_error();
+}
+
 /* Conditions of if, while, until and for must be bool (R4.2). An operand of
  * type T_ERROR was already reported, so it causes no second message. */
 static void check_condition(ExprAttr cond, const char *what, int line, int col)
@@ -109,6 +119,10 @@ static void check_condition(ExprAttr cond, const char *what, int line, int col)
 
 /* Copied into parser.tab.h too, so every file that includes it (lexer.l,
  * main.c, tokens.c) knows the types used in %union below. */
+%code provides {
+int yyparse(void);   /* 0 = done (maybe after recovery), else aborted */
+}
+
 %code requires {
 #include "types.h"
 #include "symtab.h"
@@ -157,11 +171,12 @@ typedef struct {
 %type <lv>   lvalue                         /* section B (M2); member part: M4 */
 %type <ex>   postfix call                   /* section D (M4) */
 %type <args> args_opt args                  /* section D (M4, M1 T1.9) */
-%type <params> params_opt params
-%type <sval> func_head ctor_head class_head
+%type <sval> var_decl                       /* section A (M2): declared name */
+%type <params> params_opt params bad_params unclosed_params
+%type <sval> func_head ctor_head class_head open_func_head open_ctor_head
 %type <ival> block_open                     /* section C (M3) */
 %type <sval> start_while start_if if_then   /* section C (M3): quad labels */
-%type <sval> start_repeat for_start start_switch default_stmt
+%type <sval> start_repeat for_start start_switch switch_open default_stmt
 %type <flabels> for_cond
 %type <ex>   case_const
 
@@ -184,6 +199,9 @@ typedef struct {
  * LAC makes the "expecting ..." list exact. Both need Bison >= 3.6. */
 %define parse.error custom
 %define parse.lac full
+/* Tokens are handed over one at a time by yyparse() at the end of this file,
+ * which can add a missing ';'. */
+%define api.push-pull push
 
 /* M2 helpers for section B actions (T2.1/T2.4). */
 %code {
@@ -427,6 +445,18 @@ static LValue lvalue_name(char *name, YYLTYPE at)
     return lv;
 }
 
+/* A declaration after a statement of its block, or directly in a dish. It is a
+ * syntax error (blocks start with their declarations), but the name was
+ * declared, so its uses give no further errors. */
+static void misplaced_declaration(const char *name, YYLTYPE at)
+{
+    quad_disable();
+    if (!diag_has(D_SYNTAX, at.first_line))   /* one report per line */
+        diag_error(D_SYNTAX, at.first_line, at.first_column,
+                   "declaration of '%s' must be at the beginning of a block, before any statement",
+                   name);
+}
+
 /* lvalue '=' expr: type check (int -> float only), then
  * ASSIGN value, , name   or, for a member,   SETF object, attr, value.
  * The target counts as initialized afterwards. `at` is the '=' position. */
@@ -455,7 +485,8 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 %left  '*' '/' '%'
 %precedence UMINUS '!'
 
-%destructor { func_abandon(); } func_head ctor_head
+%destructor { func_abandon(); } func_head ctor_head open_func_head open_ctor_head
+%destructor { loop_pop(); } start_repeat /* e.g. a broken until (...) */
 %destructor { class_abandon(); } class_head
 
 %start program
@@ -495,10 +526,14 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | KW_STRING { $$ = type_make(T_STRING); }
     ;
 
+    var_decl /* its value is the declared name */
+    : type IDENT ';' { declare($1, $2, @2, false, NULL); $$ = $2; }
+    | type IDENT '=' expr ';' { declare($1, $2, @2, false, &$4); $$ = $2; }
+    | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); $$ = $3; } /* constants need an initializer */
+    ;
+
     decl
-    : type IDENT ';' { declare($1, $2, @2, false, NULL); }
-    | type IDENT '=' expr ';' { declare($1, $2, @2, false, &$4); }
-    | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); } /* constants need an initializer */
+    : var_decl
     | error ';' { yyerrok; } /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
@@ -598,42 +633,48 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     ;
 
     block
-    : block_open '}' // empty bloc
+    : block_open block_rest
         {
-    if ($1 == 1) {
-    scope_exit();
-    }
-    }
-    | block_open statementList '}' // StatementList
-        {
-    if ($1 == 1) {
-    scope_exit();
-    }
-    }
-    | block_open declList '}' // declare List
-        {
-    if ($1 == 1) {
-    scope_exit();
-    }
-    }
-    | block_open declList statementList '}' // declares before statements
-        {
-    if ($1 == 1) {
-    scope_exit();
-    }
-    }
-    | block_open error '}' /* M1 (T1.2): garbage up to the closing brace */
-        {
-    yyerrok;
     if ($1 == 1) {
     scope_exit();
     }
     }
     ;
 
+    /* everything after the '{' */
+    block_rest
+    : '}' // empty block
+    | statementList '}'
+    | declList '}'
+    | declList statementList '}' // declares before statements
+    | error '}' { yyerrok; } /* M1 (T1.2): garbage up to the closing brace */
+    ;
+
+    /* A header whose '(' is never closed, e.g. knead (x > 3 {
+     * Skips to the '{' of the body instead of looking for a ')' that may be
+     * anywhere further down, so the body and the code after it are still
+     * parsed. Used after "KEYWORD '('", next to the error ')' rule. */
+    unclosed_open
+    : error '{' { yyerrok; scope_enter(SC_BLOCK, NULL); }
+    ;
+
+    unclosed_block
+    : unclosed_open block_rest { scope_exit(); }
+    ;
+
     statementList
     : statement
     | statementList statement
+    | statementList misplaced_decl
+    ;
+
+    misplaced_decl
+    : var_decl { misplaced_declaration($1, @1); }
+    ;
+
+    misplacedList
+    : misplaced_decl
+    | misplacedList misplaced_decl
     ;
 
     declList
@@ -664,7 +705,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     $<sval>$ = label;
     quad_emit("LABEL", NULL, NULL, $1);
     }
-    | KW_IF '(' error block /* missing ')' */
+    | KW_IF '(' unclosed_block /* missing ')' */
         { $$ = new_label(); }
     ;
 
@@ -689,9 +730,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_emit("LABEL", NULL, NULL, $1);
 
     }
-    |
-    // detect not closing a )
-    KW_IF '(' error block
+    | KW_IF '(' unclosed_block /* missing ')' */
     ;
 
     start_while
@@ -720,6 +759,9 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | KW_WHILE start_while '(' error ')' /* M1 (T1.2): bad condition */
         { yyerrok; loop_push(new_label(), $2); }
     block { loop_pop(); }
+    | KW_WHILE start_while '(' unclosed_open /* missing ')' */
+        { loop_push(new_label(), $2); }
+    block_rest { loop_pop(); scope_exit(); }
     ;
 
     // for nested while
@@ -809,6 +851,9 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | KW_FOR '(' for_scope error ')' /* M1 (T1.2): bad loop header */
         { yyerrok; loop_push(new_label(), new_label()); }
     block { loop_pop(); scope_exit(); }
+    | KW_FOR '(' for_scope unclosed_open /* missing ')' */
+        { loop_push(new_label(), new_label()); }
+    block_rest { loop_pop(); scope_exit(); scope_exit(); } /* the body, then for_scope */
     ;
 
     /*
@@ -831,8 +876,11 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     // statement contains the break keyword
     // and break keyword is optional
     // case body could be empty also
+    // a dish is not a block, so declarations need their own { } in it
     case_body
     : statementList
+    | misplacedList
+    | misplacedList statementList
     | %empty
     ;
 
@@ -904,15 +952,22 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
         {
     yyerrok;
     $$ = new_label();
-    loop_push(new_label(), loop_count == 0 ? NULL : loop_stack[loop_count - 1].next);
-    loop_stack[loop_count - 1].first_case = case_count;
-    loop_stack[loop_count - 1].subject = "?";
-    loop_stack[loop_count - 1].subject_type = type_error();
+    switch_push_unknown();
+    }
+    ;
+
+    switch_open
+    : start_switch '{' { $$ = $1; }
+    | KW_SWITCH '(' error '{' /* missing ')' */
+        {
+    yyerrok;
+    $$ = new_label();
+    switch_push_unknown();
     }
     ;
 
     switch_stmt
-    : start_switch '{' caseList '}' {
+    : switch_open caseList '}' {
     quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
     quad_emit("LABEL", NULL, NULL, $1);
 
@@ -923,18 +978,18 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
     loop_pop();
     }
-    | start_switch '{' caseList default_stmt '}' {
+    | switch_open caseList default_stmt '}' {
     quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
     quad_emit("LABEL", NULL, NULL, $1);
 
     emit_case_tests();
     case_count = loop_stack[loop_count - 1].first_case;
 
-    quad_emit("JMP", NULL, NULL, $4);
+    quad_emit("JMP", NULL, NULL, $3);
     quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
     loop_pop();
     }
-    | start_switch '{' error '}' /* M1 (T1.2): garbage among the cases */
+    | switch_open error '}' /* M1 (T1.2): garbage among the cases */
         {
     yyerrok;
     case_count = loop_stack[loop_count - 1].first_case;
@@ -951,6 +1006,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     func_def
     : func_head block { func_end($1); }
+    | open_func_head block_rest { func_end($1); }
     ;
 
     func_head
@@ -959,10 +1015,31 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | KW_VOID IDENT '(' params_opt ')'
         { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); }
     /* M1 (T1.2): bad parameter list; the body is still parsed */
-    | type IDENT '(' error ')'
-        { yyerrok; $$ = func_begin($1, $2, paramlist_new(), @2.first_line, @2.first_column); }
-    | KW_VOID IDENT '(' error ')'
-        { yyerrok; $$ = func_begin(type_make(T_VOID), $2, paramlist_new(), @2.first_line, @2.first_column); }
+    | type IDENT '(' bad_params
+        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); }
+    | KW_VOID IDENT '(' bad_params
+        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); }
+    ;
+
+    /* The parameter list is never closed: the '{' of the body is part of the
+     * head, so block_open does not run and its flag is cleared here. */
+    open_func_head
+    : type IDENT '(' unclosed_params
+        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); in_function_body = false; }
+    | KW_VOID IDENT '(' unclosed_params
+        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); in_function_body = false; }
+    ;
+
+    /* Both keep the parameters read before the mistake, so the body does not
+     * report them as undeclared. */
+    bad_params
+    : error ')' { yyerrok; $$ = paramlist_new(); }
+    | params error ')' { yyerrok; $$ = $1; }
+    ;
+
+    unclosed_params /* missing ')' */
+    : error '{' { yyerrok; $$ = paramlist_new(); }
+    | params error '{' { yyerrok; $$ = $1; }
     ;
 
     params_opt
@@ -1036,13 +1113,19 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     ctor_def
     : ctor_head block { func_end($1); }
+    | open_ctor_head block_rest { func_end($1); }
     ;
 
     ctor_head
     : IDENT '(' params_opt ')'
         { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); }
-    | IDENT '(' error ')' /* M1 (T1.2): bad parameter list */
-        { yyerrok; $$ = ctor_begin($1, paramlist_new(), @1.first_line, @1.first_column); }
+    | IDENT '(' bad_params /* M1 (T1.2): bad parameter list */
+        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); }
+    ;
+
+    open_ctor_head
+    : IDENT '(' unclosed_params /* missing ')' */
+        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); in_function_body = false; }
     ;
 
     %%
@@ -1127,3 +1210,89 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     quad_disable();
     diag_error(D_SYNTAX, yylloc.first_line, yylloc.first_column, "%s", msg);
     }
+
+/* ======================================================================
+ * MISSING ';'
+ *
+ * When a statement lacks only its ';', the parser is given one, as if it had
+ * been written, and goes on with the next token. Skipping to the next real
+ * ';' instead (decl : error ';') would swallow the start of the statement
+ * that follows, e.g. taste (...) {, and make its '}' look like a mistake.
+ * ====================================================================== */
+
+/* Can the token only be the start of something new after a statement?
+ * A name may also be a stray operand, as in x = a b; so it (and '{') counts
+ * only on a later line. */
+static bool starts_after_statement(int token, bool new_line)
+{
+    switch (token) {
+    case YYEOF: case '}':
+    case KW_INT: case KW_FLOAT: case KW_BOOL: case KW_CHAR: case KW_STRING:
+    case KW_VOID: case KW_CONST: case KW_CLASS:
+    case KW_IF: case KW_WHILE: case KW_REPEAT: case KW_FOR: case KW_SWITCH:
+    case KW_CASE: case KW_DEFAULT:
+    case KW_BREAK: case KW_CONTINUE: case KW_RETURN:
+        return true;
+    case IDENT: case KW_THIS: case '{':
+        return new_line;
+    default:
+        return false;
+    }
+}
+
+/* True if the parser cannot take this token but could take a ';'. */
+static bool only_semicolon_missing(yypstate *parser, int token)
+{
+    yysymbol_kind_t expected[YYNTOKENS];
+    int count = yypstate_expected_tokens(parser, expected, YYNTOKENS);
+    bool semicolon = false;
+    for (int i = 0; i < count; i++) {
+        if (expected[i] == YYTRANSLATE(token))
+            return false;
+        if (expected[i] == YYTRANSLATE(';'))
+            semicolon = true;
+    }
+    return semicolon;
+}
+
+/* Reads the tokens and gives them to the parser until it is done. */
+int yyparse(void)
+{
+    yypstate *parser = yypstate_new();
+    if (parser == NULL) {
+        yyerror("memory exhausted");
+        return 2;
+    }
+
+    int status = YYPUSH_MORE;
+    bool started = false;
+    YYLTYPE last = yylloc;   /* where the previous token is */
+    while (status == YYPUSH_MORE) {
+        int token = yylex();
+        YYSTYPE value = yylval;
+        YYLTYPE at = yylloc;
+
+        /* yyerrstatus: not while skipping after an earlier error */
+        if (started && parser->yyerrstatus == 0 &&
+            starts_after_statement(token, at.first_line > last.last_line) &&
+            only_semicolon_missing(parser, token)) {
+            /* the usual message, at the token that shows the ';' is missing */
+            yypcontext_t context = {parser, YYTRANSLATE(token), &yylloc};
+            yyreport_syntax_error(&context);
+            yychar = ';';
+            yylloc = last;
+            status = yypush_parse(parser);
+            if (status != YYPUSH_MORE)
+                break;
+        }
+
+        yychar = token;
+        yylval = value;
+        yylloc = at;
+        status = yypush_parse(parser);
+        last = at;
+        started = true;
+    }
+    yypstate_delete(parser);
+    return status;
+}

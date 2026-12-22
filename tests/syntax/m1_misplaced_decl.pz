@@ -1,0 +1,35 @@
+// Declarations must be at the beginning of a block. A later one gives one
+// clear error, the name is still declared, and parsing goes on.
+recipe Pizza { mozzarella size; }
+ranch bill = 0.0;
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    mozzarella ok = 1;
+    bill = bill + ok;
+    ranch xx = 0;
+    bill = xx + ;
+}
+mozzarella f() {
+    bill = 1.0;
+    secretSauce mozzarella MAX = 8;
+    Pizza p;
+    {
+        mozzarella inner = MAX;
+        bill = inner;
+    }
+    voila MAX;
+}
+menu (3) {
+    dish 1:
+        oven first = hot;
+        bill = 2.0;
+        oven second = first;
+    dish 2: { oven fine = hot; }
+    houseSpecial:
+        dough last;
+}
+bill = 3.0;
+mozzarella top = 1;
+{
+    bill = 1.0;
+    mozzarella broken = ;
+}

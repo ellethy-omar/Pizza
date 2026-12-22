@@ -64,6 +64,18 @@ h1 { font: 400 34px/1.05 var(--display); color: var(--red); }
 .oven { flex: 0 1 calc(30vw - 100px); max-width: 310px; min-width: 0; }
 .kitchen:not([data-mood=furious]) #bigFire, .kitchen[data-mood=furious] #smallFire { display: none; }
 
+/* The flames lean left and right from their base; the inner one has its own
+ * rhythm. index.html clips them to the mouth of the oven. */
+#smallFire path, #bigFire path { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 1.8s ease-in-out infinite alternate; }
+#smallFire path + path, #bigFire path + path { animation-duration: 1.3s; animation-delay: -.5s; }
+#bigFire path { animation-duration: .9s; }
+#bigFire path + path { animation-duration: .65s; }
+@keyframes sway {
+    from { transform: skewX(9deg) scaleY(.96); }
+    50% { transform: skewX(0) scaleY(1.05); }
+    to { transform: skewX(-9deg) scaleY(.96); }
+}
+
 .shelf { background: #d9a05b; border-top: 10px solid #f0c98d; padding: 16px 32px 20px; }
 .stages { max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; }
 .stage { flex: 1 1 200px; min-height: 84px; border: 3px solid transparent; background: #ecc48c; border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; text-align: left; }
@@ -148,6 +160,7 @@ table.tokens { min-width: 380px; }
 .where { font-size: 14px; font-weight: 800; color: var(--bad); }
 .warn .where { color: var(--warn); }
 .message { font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.hint { line-height: 1.35; }
 .snippet { font: 400 14px/1.5 var(--mono); font-variant-ligatures: none; tab-size: 4; white-space: pre; overflow: hidden; }
 .caret { color: var(--bad); font-weight: 600; }
 
@@ -163,4 +176,5 @@ table.tokens { min-width: 380px; }
 
 @media (prefers-reduced-motion: reduce) {
     .kitchen { transition: none; }
+    #smallFire path, #bigFire path { animation: none; }
 }

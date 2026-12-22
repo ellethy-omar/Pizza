@@ -201,15 +201,69 @@ function moodFor(seen) {
     return seen.length ? 'suspicious' : 'happy';
 }
 
+/* The compiler reports a missing ')' as an unexpected '{' or ';'. Walks back
+ * over the tokens of that statement to find the '(' that is still open and
+ * returns the word before it, or null if every '(' is closed. */
+function unclosedParen(d) {
+    const found = d.kind === 'Syntax error' && d.message.match(/^unexpected '([{;])'/);
+    if (!found)
+        return null;
+    const tokens = state.result.tokens;
+    const at = tokens.findIndex(t => t.at === `${d.line}:${d.column}`);
+    const isSemicolon = found[1] === ';';
+
+    /* knead (x > ;) is a stray ';', not a missing ')' */
+    if (isSemicolon) {
+        let opened = 0;
+        for (let i = at + 1; i < tokens.length && !/^[{};]$/.test(tokens[i].text); i++) {
+            if (tokens[i].text === '(')
+                opened++;
+            else if (tokens[i].text === ')' && opened-- === 0)
+                return null;
+        }
+    }
+
+    let closed = 0;
+    let open = -1;
+    for (let i = at - 1; i >= 0 && !/^[{}]$/.test(tokens[i].text); i--) {
+        if (isSemicolon && tokens[i].text === ';')
+            break;
+        if (tokens[i].text === ')')
+            closed++;
+        else if (tokens[i].text === '(' && closed > 0)
+            closed--;
+        else if (tokens[i].text === '(')
+            open = i;                 /* keep the outermost one */
+    }
+    /* the ';' inside a slice header does not end the statement */
+    if (open < 1 || (isSemicolon && tokens[open - 1].name === 'KW_FOR'))
+        return null;
+    return tokens[open - 1].text;
+}
+
+/* How to fix it, where the compiler's message does not say so; else null. */
+function hintFor(d) {
+    const paren = unclosedParen(d);
+    if (paren)
+        return `The ( after '${paren}' is never closed: add the missing ).`;
+    if (/^declaration of .* must be at the beginning/.test(d.message))
+        return 'Move this line up, right after the { of its block. In a dish, put it in its own { }.';
+    return null;
+}
+
 function complain(d) {
     const m = d.message;
     let x;
+    if ((x = unclosedParen(d)))
+        return `Line ${d.line}! You opened a ( after '${x}' and never closed it! Were you born in a barn?!`;
     if (d.kind === 'Warning' && (x = m.match(/^'(.+?)' declared but never used/)))
         return `You ordered '${x[1]}' on line ${d.line} and never touched it. What a waste!`;
     if (d.kind === 'Syntax error' && (x = m.match(/^unexpected (.+?)(?:, expecting .*)?$/)))
         return x[1] === 'end of file'
             ? 'You stopped in the middle of the order! Where is the rest?!'
             : `Line ${d.line}! What is this ${x[1]} doing in my kitchen?! Get it out!`;
+    if ((x = m.match(/^declaration of '(.+?)' must be at the beginning/)))
+        return `Line ${d.line}! You bring me '${x[1]}' when we are already cooking?! Ingredients come first!`;
     if ((x = m.match(/^cannot (?:initialize|assign).*?'(.+?)' of type (\w+).*type (\w+)/)))
         return `Line ${d.line}: '${x[1]}' is ${x[2]}. You gave me ${x[3]}. Wake up!`;
     if (/^\w+ by zero/.test(m))
@@ -452,6 +506,9 @@ const VIEWS = {
             button.append(
                 make('span', 'where', `${d.kind}, line ${d.line}${d.column ? `, column ${d.column}` : ''}`),
                 make('span', 'message', d.message));
+            const hint = hintFor(d);
+            if (hint)
+                button.append(make('span', 'hint', hint));
             const text = lines[d.line - 1] || '';
             if (text.trim())
                 button.append(snippet(text, d.column));

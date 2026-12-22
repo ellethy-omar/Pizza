@@ -1,0 +1,30 @@
+// knead, slice, menu and until whose ( is never closed: one error each, and
+// the errors in the body and after it are still reported.
+mozzarella x = 5;
+knead (x > 3 {
+    x = ;
+    enough;
+}
+slice (x = 0; x < 3; x = x + 1 {
+    x = ;
+    skip;
+}
+menu (x {
+    dish 1:
+        x = 1;
+        enough;
+    houseSpecial:
+        x = 2;
+}
+stir {
+    x = 1;
+} until (x > 3;
+knead (x > 1 {
+    slice (x = 0; x < 3; x = x + 1 {
+        menu (x {
+            dish 1: x = 1;
+        }
+    }
+}
+mozzarella b = 2
+mozzarella c = 3;

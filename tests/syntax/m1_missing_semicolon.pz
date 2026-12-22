@@ -1,0 +1,32 @@
+// Statements that lack only their ;  Each gives one error, at the next token,
+// and nothing is skipped: the statement that follows is still parsed.
+recipe Pizza {
+    ranch price
+    Pizza(ranch p) {
+        my.price = p
+    }
+}
+ranch bill = 0.0
+Pizza margherita = bake Pizza(9.5);
+
+ranch potatoes = 1.0
+
+taste (bill > 3.0) {
+    margherita.price = ;
+}
+knead (bill > 1.0) {
+    bill = bill - potatoes
+    enough
+}
+stir {
+    bill = 1.0;
+} until (bill > 0.0)
+menu (3) {
+    dish 1: bill = 2.0
+    dish 2: bill = 3.0;
+}
+// not a missing ; : the expression goes on, or a stray operand follows
+bill = 1.0
+    + 2.0;
+bill = 1.0 2.0;
+bill = 4.0

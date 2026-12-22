@@ -631,13 +631,16 @@ The parser does not stop at the first error. `error` productions at statement, b
 
 | Where | Production | Skips to |
 |---|---|---|
+| A statement or declaration that lacks only its `;` | none: `yyparse()` at the end of `parser.y` gives the parser the `;` | nothing is skipped; the next statement is parsed normally |
+| A declaration after a statement of its block, or directly in a `dish` | `statementList : statementList misplaced_decl` | nothing is skipped; the name is declared. Message: `declaration of 'x' must be at the beginning of a block, before any statement` |
 | Top level, block, class body: broken declaration or statement | `decl : error ';'` | the next `;` |
 | Top level: stray block or unmatched `}` | `top_item : error '}'` | the next `}` |
 | Inside a block | `block : block_open error '}'` (closes the block's scope) | the block's `}` |
 | Inside a class | `class_def : KW_CLASS IDENT '{' members_opt error '}'` | the class's `}` |
 | `taste`, `knead`, `slice`, `menu` headers | `KW_IF '(' error ')'` and the same for the others | the header's `)`; the body is still parsed |
+| The same headers when the `(` is never closed: `knead (x > 3 {` | `KW_WHILE start_while '(' error '{'` and the same for the others | the body's `{`; the body is still parsed |
 | `menu` body (bad `dish` label or case statement) | `KW_SWITCH '(' expr ')' '{' error '}'` | the switch's `}` |
-| Function, method and constructor parameter lists | `type IDENT '(' error ')' block` and similar | the list's `)`; the body is still parsed |
+| Function, method and constructor parameter lists | `type IDENT '(' error ')'` and `type IDENT '(' error '{'`, both also after `params` | the list's `)`, or the body's `{` if it is never closed; the body is still parsed with the parameters read so far |
 
 Rules that keep the output useful:
 
@@ -794,11 +797,11 @@ Each member wrote the tests for their own part: `m1_*` (calls, recovery, stress)
 | lexer | 48 |
 | valid | 27 |
 | invalid | 38 |
-| syntax | 12 |
+| syntax | 17 |
 | semantic | 17 |
 | quads | 13 |
 | cli | 10 |
-| **Total (suites)** | **165 passed, 0 failed** |
+| **Total (suites)** | **170 passed, 0 failed** |
 
 **Robustness.** The compiler was also built with AddressSanitizer and UndefinedBehaviorSanitizer and run on extreme inputs: empty files, CRLF line endings, NUL bytes, random binary data, non-ASCII text, 300 nested blocks, 500 nested parentheses, 200 nested calls, a 5000-term expression, a function with 100 parameters, 1000 syntax errors and 1000 semantic errors in one file. It was then run on 3000 randomly mutated copies of the test programs (bytes deleted, tokens inserted, lines shuffled, punctuation swapped, files joined). No run crashed, hung, or produced a sanitizer report. The `m1_stress_*` files in `tests/valid/` keep the deepest cases in the regular suite.
 

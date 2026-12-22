@@ -1,0 +1,11 @@
+Syntax error at line 5, column 5: unexpected identifier 'Pizza', expecting ';', '=' or '('
+Syntax error at line 7, column 5: unexpected '}'
+Syntax error at line 10, column 1: unexpected identifier 'Pizza'
+Syntax error at line 14, column 1: unexpected 'taste'
+Syntax error at line 15, column 24: unexpected ';'
+Syntax error at line 19, column 5: unexpected 'enough'
+Syntax error at line 20, column 1: unexpected '}', expecting ';'
+Syntax error at line 24, column 1: unexpected 'menu', expecting ';'
+Syntax error at line 26, column 5: unexpected 'dish'
+Syntax error at line 31, column 12: unexpected float literal 2.0
+Syntax error at line 32, column 11: unexpected end of file

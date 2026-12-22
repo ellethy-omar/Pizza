@@ -1,0 +1,21 @@
+// Functions, methods and constructors whose parameter list is never closed:
+// the errors in the body and after it are still reported.
+mozzarella add(mozzarella a, mozzarella b {
+    a = ;
+    voila a + b;
+}
+empty hello({
+    voila;
+}
+recipe Pizza {
+    mozzarella size;
+    Pizza(mozzarella s {
+        my.size = ;
+    }
+    mozzarella twice(mozzarella n, 5 {
+        voila n * 2;
+    }
+}
+mozzarella z = add(1, 2);
+mozzarella b = 2
+mozzarella c = 3;

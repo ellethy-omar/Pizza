@@ -98,8 +98,10 @@ decls : decl      | decls decl ;
 - **Declarations must come first.** The project document says variables may be declared "at the beginning of blocks". A declaration after a statement is a syntax error:
 
   ```
-  { x = 1; mozzarella y = 2; }     // rejected: unexpected KW_INT
+  { x = 1; mozzarella y = 2; }     // rejected
   ```
+
+  The message is `declaration of 'y' must be at the beginning of a block, before any statement` (rule `misplaced_decl`). The name is still declared and parsing goes on, so later uses of it give no further errors. A `dish` is not a block, so a declaration directly in it gives the same message.
 
 - **Four alternatives with non-empty lists.** The obvious form, `'{' decls stmts '}'` with lists that can be empty, causes a shift/reduce conflict. After `{`, an `IDENT` may start a declaration (`Point p;`) or a statement (`p = 1;`), and with one token of lookahead the parser cannot decide whether to close an empty `decls`. Making `decls` and `stmts` non-empty and listing the four block shapes removes the decision (Work Division §6 trap 1).
 - **Left recursion** (`stmts statement`, not `statement stmts`). Bison reduces after each item, so the parser stack stays small however long the list is.
