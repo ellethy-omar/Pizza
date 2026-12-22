@@ -1,0 +1,18 @@
+// A slice header with a missing ; or a , in its place: one error each.
+mozzarella s = 0;
+slice (mozzarella i = 0 i < 3; i = i + 1) {
+    s = s + i;
+}
+slice (mozzarella i = 0; i < 3 i = i + 1) {
+    s = s + i;
+}
+slice (mozzarella i = 0, i < 3, i = i + 1) {
+    s = s + i;
+}
+slice (s = (1 + 2) (s < 3); s = s + 1) {
+    s = s + 1;
+}
+slice (mozzarella i = 0 i < 3; i = i + 1 {
+    s = ;
+}
+s = ;

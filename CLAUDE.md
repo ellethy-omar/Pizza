@@ -25,6 +25,7 @@ src/common/           used by every stage
   memoryAllocation.*  checked allocation
 tests/run_tests.sh    suites: lexer valid invalid syntax semantic quads cli
 tests/unit/           one C test per module
+tests/corner_cases/   programs to try by hand, result in the last comment; run_tests.sh does not run them
 gui/                  web GUI (Node, no packages); runs ./pizza as a black box, no tests
   server.js           serves the page; POST /compile runs ./pizza and returns JSON
   parseReport.js      report text and --tokens text -> objects

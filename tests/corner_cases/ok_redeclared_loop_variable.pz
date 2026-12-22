@@ -1,0 +1,9 @@
+mozzarella rounds = 0;
+slice (mozzarella i = 0; i < 10; i = i + 1) {
+    mozzarella i = 0;
+    i = i + 5;
+    rounds = rounds + 1;
+}
+
+// allowed: the body is its own scope, so its i is another variable. No errors.
+// in the quadruples it is written i@3; the loop still runs 10 times

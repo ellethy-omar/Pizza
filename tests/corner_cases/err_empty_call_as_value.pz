@@ -1,0 +1,6 @@
+empty f() { }
+mozzarella s = 0;
+slice (mozzarella i = 0; i < 3; i = i + 1) { s = s + f(); }
+
+// an empty function used as a value in a loop
+// line 3: the call returns no value ('empty') but is used as a value

@@ -1,0 +1,30 @@
+ASSIGN   5, , t1@1
+ADD      t1@1, 2, t1
+ASSIGN   t1, , x
+ASSIGN   t1@1, , y
+ASSIGN   false, , true@1
+ASSIGN   true, , false@1
+EQ       true@1, false@1, t2
+ASSIGN   t2, , both
+ASSIGN   3, , L1@1
+JZ       false@1, , L1
+ADD      L1@1, 1, t3
+ASSIGN   t3, , L1@1
+LABEL    , , L1
+FUNC     f
+MUL      t2@3, 2, t4
+ASSIGN   t4, , t3@3
+RET      t3@3
+ENDFUNC  f
+PARAM    t1@1
+CALL     f, 1, t5
+ASSIGN   t5, , x
+ASSIGN   1, , t
+ASSIGN   t, , t1a
+ASSIGN   t1a, , T1
+CLASS    Box
+SETF     my, t1, 1
+ENDCLASS Box
+NEW      Box, , t6
+ASSIGN   t6, , b
+SETF     b, t1, T1

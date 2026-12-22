@@ -36,6 +36,8 @@ typedef enum
 struct Symbol
 {
     char *name;       /* the word as written, e.g. x, y, sum_list */
+    char *place;      /* its name in the quadruples: the same word, or word@scope
+                         when that would be mixed up with another name, e.g. i@4 */
     SymKind kind;     /* category: variable, constant, function, ... */
     Type type;        /* what the value means: int, float, bool, ... */
     int scope_id;     /* id of the scope this symbol lives in */

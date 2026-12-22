@@ -1,0 +1,7 @@
+slice (mozzarella i = 0; i < 10; i = i + 1) {
+    slice (mozzarella i = 0; i < 10; i = i + 1) {
+    }
+}
+
+// allowed: each slice has its own i. No errors.
+// in the quadruples the inner one is written i@4

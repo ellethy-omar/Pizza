@@ -1,0 +1,4 @@
+// M1: an error at end of file points at the end, not inside the last comment.
+mozzarella x = 1;
+{
+    x = 2; // the end

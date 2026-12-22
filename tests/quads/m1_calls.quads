@@ -54,7 +54,7 @@ CALL     add, 2, t14
 ASSIGN   t14, , r
 PARAM    3
 CALL     half, 1, t15
-ASSIGN   t15, , h
+ASSIGN   t15, , h@1
 PARAM    "hi"
 CALL     log, 1
 PARAM    1
@@ -62,14 +62,14 @@ PARAM    1
 CALL     add, 2, t16
 PARAM    t16
 CALL     mk, 1, t17
-ASSIGN   t17, , b
+ASSIGN   t17, , b@1
 PARAM    2
 PARAM    3
 CALL     add, 2, t18
-PARAM    b
+PARAM    b@1
 PARAM    t18
 CALL     Box.area, 2, t19
-ASSIGN   t19, , a
+ASSIGN   t19, , a@1
 PARAM    7
 CALL     mk, 1, t20
 PARAM    2
@@ -77,7 +77,7 @@ CALL     fact, 1, t21
 PARAM    t20
 PARAM    t21
 CALL     Box.area, 2, t22
-ASSIGN   t22, , w
+ASSIGN   t22, , w@1
 LABEL    , , L2
 PARAM    r
 CALL     isPos, 1, t23

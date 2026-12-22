@@ -30,8 +30,6 @@ void yyerror(const char *msg);
 
 /* Stack of the loops we are currently inside, innermost on top.
  * enough (break) and skip (continue) read the top entry. */
-#define MAX_LOOPS 100
-
 typedef struct {
     char *end;    /* where enough jumps: leaves the loop   */
     char *next;   /* where skip jumps: starts the next round */
@@ -40,15 +38,13 @@ typedef struct {
     Type subject_type; /* switch only: its type */
 } LoopLabels;
 
-static LoopLabels loop_stack[MAX_LOOPS];
+static LoopLabels *loop_stack = NULL; /* growing array */
 static int loop_count = 0;
+static int loop_capacity = 0;
 
 static void loop_push(char *end, char *next)
 {
-    if (loop_count == MAX_LOOPS) {
-        fprintf(stderr, "error: loops nested too deeply\n");
-        exit(1);
-    }
+    loop_stack = grow_array(loop_stack, loop_count, &loop_capacity, 16, sizeof *loop_stack);
     loop_stack[loop_count].end = end;
     loop_stack[loop_count].next = next;
     loop_count++;
@@ -62,22 +58,18 @@ static void loop_pop(void)
 
 /* The cases of the switch being parsed, in source order.
  * Read at the end of the switch to write the comparisons. */
-#define MAX_CASES 200
-
 typedef struct {
     char *value;   /* the case value as text, e.g. "1" */
     char *label;   /* where that case's body starts    */
 } CaseEntry;
 
-static CaseEntry case_list[MAX_CASES];
+static CaseEntry *case_list = NULL; /* growing array */
 static int case_count = 0;
+static int case_capacity = 0;
 
 static void case_add(char *value, char *label)
 {
-    if (case_count == MAX_CASES) {
-        fprintf(stderr, "error: too many cases\n");
-        exit(1);
-    }
+    case_list = grow_array(case_list, case_count, &case_capacity, 32, sizeof *case_list);
     case_list[case_count].value = value;
     case_list[case_count].label = label;
     case_count++;
@@ -290,12 +282,18 @@ static bool is_zero_literal(const char *place)
     return strcmp(place, "0") == 0 || strcmp(place, "0.0") == 0;
 }
 
-/* Extra check: `x / 0`, `x % 0`. Only a literal zero is caught, since values
+/* A literal zero, with any number of minus signs: 0, -0, -(-0.0) */
+static bool is_zero(ExprAttr e)
+{
+    return e.negated_zero || is_zero_literal(e.place);
+}
+
+/* Extra check: `x / 0`, `x % -0`. Only a literal zero is caught, since values
  * are not computed at compile time. Skipped after a lexical error, because
  * the lexer hands over a bad number as a placeholder 0. */
-static void check_zero_divisor(char op, const char *divisor, YYLTYPE at)
+static void check_zero_divisor(char op, ExprAttr divisor, YYLTYPE at)
 {
-    if ((op == '/' || op == '%') && is_zero_literal(divisor) && diag_count(D_LEXICAL) == 0)
+    if ((op == '/' || op == '%') && is_zero(divisor) && diag_count(D_LEXICAL) == 0)
         diag_error(D_SEMANTIC, at.first_line, at.first_column, "%s by zero",
                    op == '/' ? "division" : "modulo");
 }
@@ -341,7 +339,7 @@ static ExprAttr binary_op(const char *quad, const char *text, OpKind kind,
                    "improper use of '%s': operands are %s and %s",
                    text, type_name(x), type_name(y));
     else if (!type_is_error(result))
-        check_zero_divisor(text[0], b.place, at);
+        check_zero_divisor(text[0], b, at);
 
     char *t = new_temp();
     quad_emit(quad, a.place, b.place, t);
@@ -367,7 +365,9 @@ static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE
 
     char *t = new_temp();
     quad_emit(quad, a.place, NULL, t);
-    return expr_attr(result, t);
+    ExprAttr value = expr_attr(result, t);
+    value.negated_zero = !is_not && is_zero(a);
+    return value;
 }
 
 /* ---- Declarations (T2.3) ---------------------------------------------
@@ -402,7 +402,7 @@ static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
         diag_error(D_SEMANTIC, at.first_line, at.first_column,
                    "cannot initialize '%s' of type %s with a value of type %s",
                    name, type_name(t), type_name(init->type));
-    quad_emit("ASSIGN", init->place, NULL, name);
+    quad_emit("ASSIGN", init->place, NULL, s != NULL ? s->place : name);
     if (s != NULL)
         s->initialized = true;
 }
@@ -457,6 +457,18 @@ static void misplaced_declaration(const char *name, YYLTYPE at)
                    name);
 }
 
+/* A function or class inside a block or a class. It is parsed as usual, so
+ * its body and the code after it give no further errors. label is what
+ * func_begin() returned ("Pizza.price") or the name of the class. */
+static void misplaced_definition(const char *what, const char *label, const char *where, YYLTYPE at)
+{
+    const char *dot = strrchr(label, '.');
+    quad_disable();
+    if (!diag_has(D_SYNTAX, at.first_line))   /* one report per line */
+        diag_error(D_SYNTAX, at.first_line, at.first_column, "%s '%s' cannot be declared inside %s",
+                   what, dot ? dot + 1 : label, where);
+}
+
 /* lvalue '=' expr: type check (int -> float only), then
  * ASSIGN value, , name   or, for a member,   SETF object, attr, value.
  * The target counts as initialized afterwards. `at` is the '=' position. */
@@ -470,7 +482,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     if (lv.object != NULL)
         quad_emit("SETF", lv.object, lv.name, value.place);
     else
-        quad_emit("ASSIGN", value.place, NULL, lv.name);
+        quad_emit("ASSIGN", value.place, NULL, lv.sym != NULL ? lv.sym->place : lv.name);
 
     if (lv.sym != NULL)
         lv.sym->initialized = true;
@@ -670,6 +682,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     misplaced_decl
     : var_decl { misplaced_declaration($1, @1); }
+    | misplaced_def
     ;
 
     misplacedList
@@ -679,7 +692,19 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
     declList
     : decl
+    | misplaced_def
     | declList decl
+    | declList misplaced_def
+    ;
+
+    // functions and classes belong at the top level
+    misplaced_def
+    : func_head { misplaced_definition("function", $1, "a block", @1); }
+    block { func_end($1); }
+    | open_func_head { misplaced_definition("function", $1, "a block", @1); }
+    block_rest { func_end($1); }
+    | class_head { misplaced_definition("class", $1, "a block", @1); }
+    class_rest { class_end($1); }
     ;
 
     start_if
@@ -1082,8 +1107,12 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     ;
 
     class_def
-    : class_head members_opt '}' { class_end($1); }
-    | class_head members_opt error '}' { yyerrok; class_end($1); } /* M1 (T1.2) */
+    : class_head class_rest { class_end($1); }
+    ;
+
+    class_rest
+    : members_opt '}'
+    | members_opt error '}' { yyerrok; } /* M1 (T1.2) */
     ;
 
     class_head
@@ -1099,6 +1128,8 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     : attr_def
     | func_def
     | ctor_def
+    | class_head { misplaced_definition("class", $1, "another class", @1); }
+    class_rest { class_end($1); }
     ;
 
     attr_def
@@ -1222,7 +1253,7 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 
 /* Can the token only be the start of something new after a statement?
  * A name may also be a stray operand, as in x = a b; so it (and '{') counts
- * only on a later line. */
+ * only on a later line, or in the header of a slice. */
 static bool starts_after_statement(int token, bool new_line)
 {
     switch (token) {
@@ -1238,6 +1269,33 @@ static bool starts_after_statement(int token, bool new_line)
     default:
         return false;
     }
+}
+
+/* Follows the header of a slice, which has two ';' between its parentheses. */
+typedef struct {
+    bool active;
+    int depth;        /* open '(' */
+    int semicolons;   /* seen or added so far */
+} SliceHeader;
+
+static void follow_slice_header(SliceHeader *header, int token)
+{
+    if (token == KW_FOR)
+        *header = (SliceHeader){.active = true};
+    else if (token == '(')
+        header->depth++;
+    else if (token == ')')
+        header->active = header->active && --header->depth > 0;
+    else if (token == ';' && header->depth == 1)
+        header->semicolons++;
+    else if (token == '{' || token == '}')
+        header->active = false;
+}
+
+/* Between two parts of a slice header: one ';' or more is still to come. */
+static bool between_slice_parts(const SliceHeader *header)
+{
+    return header->active && header->depth == 1 && header->semicolons < 2;
 }
 
 /* True if the parser cannot take this token but could take a ';'. */
@@ -1267,14 +1325,20 @@ int yyparse(void)
     int status = YYPUSH_MORE;
     bool started = false;
     YYLTYPE last = yylloc;   /* where the previous token is */
+    SliceHeader header = {0};
     while (status == YYPUSH_MORE) {
         int token = yylex();
         YYSTYPE value = yylval;
         YYLTYPE at = yylloc;
 
+        /* slice (i = 0 i < 3; ...) and slice (i = 0, i < 3; ...) */
+        bool in_slice = between_slice_parts(&header);
+        bool comma = in_slice && token == ',';
+
         /* yyerrstatus: not while skipping after an earlier error */
         if (started && parser->yyerrstatus == 0 &&
-            starts_after_statement(token, at.first_line > last.last_line) &&
+            (comma || (in_slice && (token == '(' || token == '!')) ||
+             starts_after_statement(token, in_slice || at.first_line > last.last_line)) &&
             only_semicolon_missing(parser, token)) {
             /* the usual message, at the token that shows the ';' is missing */
             yypcontext_t context = {parser, YYTRANSLATE(token), &yylloc};
@@ -1284,8 +1348,12 @@ int yyparse(void)
             status = yypush_parse(parser);
             if (status != YYPUSH_MORE)
                 break;
+            follow_slice_header(&header, ';');
+            if (comma)
+                continue;    /* the ';' took its place */
         }
 
+        follow_slice_header(&header, token);
         yychar = token;
         yylval = value;
         yylloc = at;

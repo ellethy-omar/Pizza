@@ -1,0 +1,8 @@
+mozzarella f(mozzarella a, dough s) { voila a; }
+slice (mozzarella i = 0; i < f(1); i = f("a", 2)) { }
+mozzarella z = f(f(1, "a"), "b");
+
+// wrong arguments in a slice header and in nested calls
+// line 2: function 'f' expects 2 arguments, but 1 was given
+// line 2: argument 1 of function 'f': expected int, got string
+// line 2: argument 2 of function 'f': expected string, got int

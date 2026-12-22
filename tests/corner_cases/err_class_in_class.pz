@@ -1,0 +1,9 @@
+recipe A {
+    recipe B { mozzarella v; }
+    mozzarella w;
+}
+A a = bake A();
+a.w = 1;
+
+// not allowed: one error, and the rest is still checked
+// line 2: class 'B' cannot be declared inside another class

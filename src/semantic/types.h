@@ -61,9 +61,11 @@ typedef struct
     struct Symbol *sym;  /* the variable or constant when the expression is a
                             plain name, so assignment and use-before-init
                             checks can reach it; NULL otherwise */
+    bool negated_zero;   /* -0, -0.0, -(-0): a zero although its place is a
+                            temp; for the division by zero check */
 } ExprAttr;
 
-ExprAttr expr_attr(Type t, char *place); /* sym = NULL; place must be a heap string */
+ExprAttr expr_attr(Type t, char *place); /* sym = NULL, negated_zero = false; place must be a heap string */
 ExprAttr expr_error(void);               /* type T_ERROR, place: a new "?" string */
 
 /* -------------------------------------------------------------- LValue */

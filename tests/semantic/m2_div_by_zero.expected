@@ -9,3 +9,8 @@ Semantic error at line 17, column 12: division by zero
 Semantic error at line 18, column 20: improper use of '/': operands are string and int
 Semantic error at line 19, column 20: improper use of '%': operands are float and int
 Semantic error at line 20, column 10: division by zero
+Semantic error at line 23, column 18: division by zero
+Semantic error at line 24, column 18: modulo by zero
+Semantic error at line 25, column 13: division by zero
+Semantic error at line 26, column 18: division by zero
+Semantic error at line 27, column 18: division by zero

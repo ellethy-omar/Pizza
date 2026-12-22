@@ -1,0 +1,11 @@
+mozzarella r = 0; mozzarella x = 1; mozzarella y = 2;
+menu (x) {
+    dish 1:
+        menu (y) { dish 1: r = 1; enough; dish 2: r = r + 5; enough; dish 3: r = 99; }
+        r = r + 1;
+        enough;
+    dish 2: r = 1000;
+}
+
+// a menu inside a dish
+// no errors; running the quadruples gives r = 6

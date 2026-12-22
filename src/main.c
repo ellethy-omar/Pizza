@@ -18,7 +18,9 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include "parser.tab.h"
 #include "diag.h"
 #include "tokens.h"
@@ -53,6 +55,20 @@ static void dump_tokens(void)
         putchar('\n');
     }
     printf("EOF\n");
+}
+
+/* Do both paths lead to one file, also through a link or another spelling? */
+static int same_file(const char *a, const char *b)
+{
+#ifdef _WIN32
+    char full_a[_MAX_PATH], full_b[_MAX_PATH];   /* stat gives no file id here */
+    return _fullpath(full_a, a, sizeof full_a) != NULL &&
+           _fullpath(full_b, b, sizeof full_b) != NULL && _stricmp(full_a, full_b) == 0;
+#else
+    struct stat sa, sb;
+    return stat(a, &sa) == 0 && stat(b, &sb) == 0 &&
+           sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
+#endif
 }
 
 static void usage(FILE *out, const char *prog)
@@ -161,6 +177,11 @@ int main(int argc, char **argv)
      * always rewritten, so stale quads never survive a failed compile. */
     FILE *quad_file = NULL;
     if (quad_path != NULL) {
+        if (same_file(path, quad_path)) {   /* opening it would erase the program */
+            fprintf(stderr, "%s: the -o file is the source file\n", quad_path);
+            fclose(yyin);
+            return 2;
+        }
         quad_file = fopen(quad_path, "w");
         if (quad_file == NULL) {
             perror(quad_path);

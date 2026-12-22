@@ -49,7 +49,7 @@ name           kind     type         scope scopekind owner          line  init  
 0 lexical, 3 syntax, 0 semantic error(s); 0 warning(s)
 ```
 
-Exit status: **0** no errors (warnings allowed), **1** any lexical, syntax or semantic error, **2** usage or I/O error (bad option, missing file, unwritable `-o` file).
+Exit status: **0** no errors (warnings allowed), **1** any lexical, syntax or semantic error, **2** usage or I/O error (bad option, missing file, unwritable `-o` file, or `-o` naming the source file itself).
 
 ## 2. Tools and Technologies Used
 
@@ -632,6 +632,8 @@ The parser does not stop at the first error. `error` productions at statement, b
 | Where | Production | Skips to |
 |---|---|---|
 | A statement or declaration that lacks only its `;` | none: `yyparse()` at the end of `parser.y` gives the parser the `;` | nothing is skipped; the next statement is parsed normally |
+| A function or class inside a block, or a class inside a class | `declList : misplaced_def` and similar | nothing is skipped; it is parsed and declared as usual. Message: `function 'f' cannot be declared inside a block` |
+| `slice` header with a missing `;`, or a `,` in its place | none: `yyparse()` gives the parser the `;` | nothing is skipped, so the loop variable is declared |
 | A declaration after a statement of its block, or directly in a `dish` | `statementList : statementList misplaced_decl` | nothing is skipped; the name is declared. Message: `declaration of 'x' must be at the beginning of a block, before any statement` |
 | Top level, block, class body: broken declaration or statement | `decl : error ';'` | the next `;` |
 | Top level: stray block or unmatched `}` | `top_item : error '}'` | the next `}` |
@@ -647,7 +649,7 @@ Rules that keep the output useful:
 - **One syntax error per line.** A second error on a line that already has one is not reported; it is almost always a consequence of the first.
 - **No quadruples after a syntax error.** The first syntax error calls `quad_disable()`; the report says why the section is empty. Semantic checks and the symbol table still run.
 - **0 grammar conflicts.** Recovery points are placed only where the error token cannot be read two ways; the build enforces this.
-- An error at end of file (for example a block never closed) is reported once and parsing stops.
+- An error at end of file (for example a block never closed) is reported once, at the position where the file ends, and parsing stops.
 
 Example (`tests/syntax/m1_three_errors.pz`): three broken lines give exactly three errors.
 
@@ -686,7 +688,7 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 | 6 | Assignment to a constant (extra) | `cannot assign to constant 'SIZE' (declared with secretSauce at line 4)` | `SIZE = 31;` | `m2_assign_const.pz` |
 | 7 | Assigned value of the wrong type | `cannot assign a value of type float to 'n' of type int` | `n = 2.5;` | `m2_assign_type.pz` |
 | 8 | Variable read before it has a value | `'x' is used before it is given a value (declared at line 25)` | `mozzarella x; x = x + 1;` | `m2_use_before_init.pz` |
-| 40 | Division or modulo by a literal zero (extra) | `division by zero`; `modulo by zero` | `x / 0`, `x / 0.0`, `x % 0` | `m2_div_by_zero.pz` |
+| 40 | Division or modulo by a literal zero (extra) | `division by zero`; `modulo by zero` | `x / 0`, `x / 0.0`, `x % 0`, `x / -0` | `m2_div_by_zero.pz` |
 
 ### 8.2 Scopes and control flow (M3)
 
@@ -765,7 +767,7 @@ A comparison or logical operator always gives `bool`, even after an error, becau
 
 1. **"Used before initialization" follows program text order, not run order.** A variable counts as having a value once an initializer or an assignment to it appears *above* the read, whichever branch or loop that assignment is in. Each variable is reported once, at its first uninitialized read. Constants and parameters always have a value.
 2. **Objects are not checked for use before initialization**; only plain variables are.
-3. **A shadowed name looks the same in the quadruples.** The symbol table keeps the two names apart (different scope ids); the quadruples alone do not.
+3. **Variables with the same name stay apart in the quadruples.** A variable that hides one of an enclosing scope is written with its scope id, e.g. `x@2`, so using it never changes the outer one. This covers blocks, `slice` headers and bodies, parameters and locals. A variable declared outside the functions also gets its scope id when a function above it has a variable of the same name. So does a variable named like a word of the quadruples themselves: `t1`, `L1`, `true`, `false`. Every other variable keeps its plain name; the id is the `scope` column of the symbol table.
 4. **Assignment is a statement, not an expression.** `a = b = c;` is a syntax error.
 5. **Relational chains are type errors.** `a < b < c` parses as `(a < b) < c` and is rejected because a bool is compared with a number.
 6. **Declare before use** for variables, functions and classes. A function's symbol is entered before its body, so recursion works; calling a function declared further down is reported as undeclared.
@@ -783,7 +785,7 @@ Owner: M1 (task T1.5). `make test` builds the compiler, runs the unit tests, the
 | `tests/syntax/` | the lexical and syntax error lines equal the `.expected` file exactly |
 | `tests/semantic/` | the semantic error and warning lines equal the `.expected` file exactly |
 | `tests/quads/` | the quadruples written with `-o` equal the `.quads` file exactly |
-| cli | bad options and missing or unwritable files exit 2; `--help` exits 0 |
+| cli | bad options and missing or unwritable files exit 2; `-o` with the source file exits 2 and leaves it unchanged; `--help` exits 0 |
 
 Golden files are regenerated only with `bash tests/run_tests.sh ./pizza --update`, and the resulting diff is reviewed before it is committed.
 
@@ -797,11 +799,11 @@ Each member wrote the tests for their own part: `m1_*` (calls, recovery, stress)
 | lexer | 48 |
 | valid | 27 |
 | invalid | 38 |
-| syntax | 17 |
-| semantic | 17 |
-| quads | 13 |
+| syntax | 19 |
+| semantic | 18 |
+| quads | 14 |
 | cli | 10 |
-| **Total (suites)** | **170 passed, 0 failed** |
+| **Total (suites)** | **174 passed, 0 failed** |
 
 **Robustness.** The compiler was also built with AddressSanitizer and UndefinedBehaviorSanitizer and run on extreme inputs: empty files, CRLF line endings, NUL bytes, random binary data, non-ASCII text, 300 nested blocks, 500 nested parentheses, 200 nested calls, a 5000-term expression, a function with 100 parameters, 1000 syntax errors and 1000 semantic errors in one file. It was then run on 3000 randomly mutated copies of the test programs (bytes deleted, tokens inserted, lines shuffled, punctuation swapped, files joined). No run crashed, hung, or produced a sanitizer report. The `m1_stress_*` files in `tests/valid/` keep the deepest cases in the regular suite.
 

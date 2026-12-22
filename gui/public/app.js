@@ -248,6 +248,8 @@ function hintFor(d) {
         return `The ( after '${paren}' is never closed: add the missing ).`;
     if (/^declaration of .* must be at the beginning/.test(d.message))
         return 'Move this line up, right after the { of its block. In a dish, put it in its own { }.';
+    if (/^(function|class) .* cannot be declared inside/.test(d.message))
+        return 'Move it out, to the top level of the file. If it is there already, a } is missing above it.';
     return null;
 }
 
@@ -262,6 +264,8 @@ function complain(d) {
         return x[1] === 'end of file'
             ? 'You stopped in the middle of the order! Where is the rest?!'
             : `Line ${d.line}! What is this ${x[1]} doing in my kitchen?! Get it out!`;
+    if ((x = m.match(/^(function|class) '(.+?)' cannot be declared inside/)))
+        return `Line ${d.line}! A whole ${x[1]} '${x[2]}' stuffed in there?! This is not a calzone! Take it out!`;
     if ((x = m.match(/^declaration of '(.+?)' must be at the beginning/)))
         return `Line ${d.line}! You bring me '${x[1]}' when we are already cooking?! Ingredients come first!`;
     if ((x = m.match(/^cannot (?:initialize|assign).*?'(.+?)' of type (\w+).*type (\w+)/)))

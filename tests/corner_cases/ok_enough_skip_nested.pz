@@ -1,0 +1,13 @@
+mozzarella n = 0;
+slice (mozzarella i = 0; i < 5; i = i + 1) {
+    taste (i == 1) { skip; }
+    slice (mozzarella j = 0; j < 5; j = j + 1) {
+        taste (j == 3) { enough; }
+        taste (j % 2 == 1) { skip; }
+        n = n + 1;
+    }
+    taste (i == 3) { enough; }
+}
+
+// enough and skip in nested loops
+// no errors; running the quadruples gives n = 6

@@ -1,0 +1,33 @@
+// The variable a slice counts with may be declared again: every scope has its own.
+mozzarella total = 0;
+mozzarella j = 0;
+
+// directly in the body
+slice (mozzarella i = 0; i < 10; i = i + 1) {
+    mozzarella i = 0;
+}
+// deeper, with another type, and used afterwards
+slice (mozzarella i = 0; i < 10; i = i + 1) {
+    taste (i > 2) {
+        secretSauce ranch i = 1.5;
+        total = total + 1;
+        taste (i > 1.0) { total = 0; }
+    }
+}
+// in the body of a nested slice with the same variable
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    slice (mozzarella i = 0; i < 3; i = i + 1) { mozzarella i = 1; }
+}
+// a variable declared before the loop
+slice (j = 0; j < 3; j = j + 1) {
+    mozzarella j = 1;
+}
+
+// allowed: a nested slice with its own variable of the same name
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    slice (mozzarella i = 0; i < 3; i = i + 1) { total = total + i; }
+}
+// allowed: one loop after another, a different name, hiding any other name
+slice (mozzarella i = 0; i < 3; i = i + 1) { mozzarella k = i; total = total + k; }
+slice (mozzarella i = 0; i < 3; i = i + 1) { mozzarella total = i; j = total; }
+{ mozzarella j = 2; total = j; }

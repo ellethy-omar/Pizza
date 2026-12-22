@@ -1,0 +1,11 @@
+recipe A { mozzarella v = 1; mozzarella get() { voila v; } mozzarella two() { voila get(); } }
+A a = bake A();
+mozzarella x = a.get + a.v() + a.none() + get();
+
+// attributes and methods mixed up
+// line 1: 'v' is an attribute, use 'my.v'
+// line 1: method 'get' must be called through an object, as my.get(...)
+// line 3: 'get' is a method of class 'A', not an attribute
+// line 3: 'v' is an attribute of class 'A', not a method
+// line 3: class 'A' has no method 'none'
+// line 3: function 'get' is not declared

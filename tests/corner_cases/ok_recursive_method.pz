@@ -1,0 +1,11 @@
+recipe Math {
+    mozzarella fib(mozzarella n) {
+        taste (n < 2) { voila n; } otherwise { voila my.fib(n - 1) + my.fib(n - 2); }
+    }
+}
+Math m = bake Math();
+mozzarella f = 0;
+slice (mozzarella i = 0; i <= 10; i = i + 1) { f = m.fib(i); }
+
+// a recursive method called in a loop
+// no errors; running the quadruples gives f = 55

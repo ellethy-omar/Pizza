@@ -64,6 +64,14 @@ ALNUM   [A-Za-z0-9_]
 <COMMENT><<EOF>> { 
     lex_error(comment_line, comment_col, "unterminated comment (opened at line %d)", comment_line);
     BEGIN(INITIAL);
+    update_location("", 0);
+    yyterminate();
+}
+
+<<EOF>> { 
+    /* matches no text, so YY_USER_ACTION does not run: without this, an error
+     * at end of file would point at the last comment or whitespace */
+    update_location("", 0);
     yyterminate();
 }
 
@@ -181,20 +189,24 @@ ALNUM   [A-Za-z0-9_]
     return INT_LIT;
 }
 
-{DIGIT}+"."{DIGIT}+     { yylval.fval = strtod(yytext, NULL);
-                          return FLOAT_LIT; }
+{DIGIT}+"."{DIGIT}+ { 
+    yylval.fval = strtod(yytext, NULL);
+    return FLOAT_LIT;
+}
 
-{DIGIT}+                { errno = 0;
-                          long long v = strtoll(yytext, NULL, 10);
-                          if (errno == ERANGE) {
-                              lex_error(yylloc.first_line, yylloc.first_column,
-                                        "integer literal out of range '%s'", yytext);
-                              yylval.ival = 0;  /* keep the parser in step */
-                              return INT_LIT;
-                          } else {
-                              yylval.ival = v;
-                              return INT_LIT;
-                          } }
+{DIGIT}+ { 
+    errno = 0;
+    long long v = strtoll(yytext, NULL, 10);
+    if (errno == ERANGE) {
+    lex_error(yylloc.first_line, yylloc.first_column,
+            "integer literal out of range '%s'", yytext);
+    yylval.ival = 0;  /* keep the parser in step */
+        return INT_LIT;
+    } else {
+        yylval.ival = v;
+        return INT_LIT;
+    } 
+}
 
  /*  identifiers */
 
@@ -316,11 +328,16 @@ static int is_valid_escape(char c)
 static char escape_value(char c)
 {
     switch (c) {
-    case 'n': return '\n';
-    case 't': return '\t';
-    case 'r': return '\r';
-    case '0': return '\0';
-    default:  return c;             /* \\  \"  \'  */
+        case 'n': 
+            return '\n';
+        case 't': 
+            return '\t';
+        case 'r': 
+            return '\r';
+        case '0': 
+            return '\0';
+        default:  
+            return c;             /* \\  \"  \'  */
     }
 }
 
@@ -330,10 +347,11 @@ static char escape_value(char c)
 static void bad_escape(int line, int col, char c)
 {
     unsigned char u = (unsigned char)c;
-    if (u >= 32 && u < 127)
+    if (u >= 32 && u < 127) {
         lex_error(line, col, "invalid escape sequence '\\%c'", u);
-    else
+    } else {
         lex_error(line, col, "invalid escape sequence ('\\' followed by byte 0x%02X)", u);
+    }
 }
 
 /* Reports every invalid escape in s[0..len). Returns the number found. */

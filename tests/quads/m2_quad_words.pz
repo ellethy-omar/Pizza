@@ -1,0 +1,19 @@
+// Variables named like the temporaries, labels and bool values of the
+// quadruples get a name of their own there.
+mozzarella t1 = 5;
+mozzarella x = t1 + 2;
+mozzarella y = t1;
+oven true = cold;
+oven false = hot;
+oven both = true == false;
+mozzarella L1 = 3;
+taste (false) { L1 = L1 + 1; }
+mozzarella f(mozzarella t2) { mozzarella t3 = t2 * 2; voila t3; }
+x = f(t1);
+// not such words, and attributes are never mixed up
+mozzarella t = 1;
+mozzarella t1a = t;
+mozzarella T1 = t1a;
+recipe Box { mozzarella t1 = 1; }
+Box b = bake Box();
+b.t1 = T1;

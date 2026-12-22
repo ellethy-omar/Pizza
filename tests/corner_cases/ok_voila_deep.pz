@@ -1,0 +1,20 @@
+mozzarella find(mozzarella want) {
+    slice (mozzarella i = 0; i < 10; i = i + 1) {
+        mozzarella j = 0;
+        knead (hot) {
+            menu (j) {
+                dish 7: enough;
+                houseSpecial:
+                    taste (i * 10 + j == want) { voila i * 100 + j; }
+            }
+            j = j + 1;
+            taste (j > 9) { enough; }
+        }
+    }
+    voila -1;
+}
+mozzarella a = find(42);
+mozzarella b = find(47);
+
+// voila from a menu in a knead in a slice
+// no errors; running the quadruples gives a = 402, b = -1

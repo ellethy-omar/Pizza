@@ -1,0 +1,9 @@
+mozzarella x = 0;
+knead (x < 3) {
+    mozzarella f() { voila 1; }
+    x = x + f();
+}
+x = 9;
+
+// not allowed: one error, and the rest is still checked
+// line 3: function 'f' cannot be declared inside a block

@@ -1,0 +1,17 @@
+recipe Counter {
+    mozzarella n = 5;
+    Counter(mozzarella start) { my.n = my.n + start; }
+    empty add(mozzarella k) { my.n = my.n + k; }
+    mozzarella get() { voila my.n; }
+    mozzarella twice() { my.add(1); voila my.get() * 2; }
+}
+Counter c = bake Counter(1);
+mozzarella t = 0;
+slice (mozzarella i = 0; i < 3; i = i + 1) {
+    c.add(i);
+    t = t + c.twice();
+}
+mozzarella last = c.get();
+
+// method calls inside a loop
+// no errors; running the quadruples gives last = 12, t = 56

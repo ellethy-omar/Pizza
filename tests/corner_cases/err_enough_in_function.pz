@@ -1,0 +1,7 @@
+empty stop() { enough; }
+knead (hot) { stop(); enough; }
+skip;
+
+// the loop is in the caller, so enough is not inside one
+// line 1: 'enough' used outside of a loop or switch
+// line 3: 'skip' used outside of a loop

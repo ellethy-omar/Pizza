@@ -154,7 +154,7 @@ These are deliberate choices of a one-pass compiler, stated so the behaviour is 
 
 2. **Objects are not checked for use before initialization.** Reading an object declared without `bake` (`Box b; b.size = 1;`) is not reported. Only plain variables (`SYM_VAR`) are checked. Extending the check to objects is a decision shared with M4 (object creation), left open.
 
-3. **A shadowed name looks the same in the quadruples.** An inner block may declare a name that hides an outer one, and both are written with the same name in the quadruples: `x = 1` inside and outside the block both give `ASSIGN 1, , x`. The symbol table keeps them apart (different scope numbers), but the quadruples alone do not. A possible fix is to add the scope number to the name (`x@2`); it is not implemented.
+3. **Variables with the same name stay apart in the quadruples.** An inner block may declare a name that hides an outer one. The inner variable is then written with its scope number, e.g. `ASSIGN 1, , x@2`, and the outer one stays `x`. `sym_insert` decides this and stores the result in `Symbol.place`.
 
 4. **No conversion quadruples.** int to float is allowed but not shown as a separate `ITOF` step (section 4.5).
 

@@ -1,0 +1,7 @@
+Syntax error at line 3, column 25: unexpected identifier 'i'
+Syntax error at line 6, column 32: unexpected identifier 'i'
+Syntax error at line 9, column 24: unexpected ','
+Syntax error at line 12, column 20: unexpected '('
+Syntax error at line 15, column 25: unexpected identifier 'i'
+Syntax error at line 16, column 9: unexpected ';'
+Syntax error at line 18, column 5: unexpected ';'

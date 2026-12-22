@@ -18,3 +18,15 @@ oven g = x / 0;                  // two mistakes: the zero, and an int stored in
 mozzarella h = "a" / 0;          // wrong type: only that is reported
 mozzarella i = 2.5 % 0;          // same
 taste (x / 0 > 1) { }
+
+// A minus sign does not change a zero
+mozzarella j = x / -0;
+mozzarella k = x % -0;
+ranch l = x / -0.0;
+mozzarella m = x / -(-(0));
+mozzarella n = x / - - 0;
+
+// Correct: no errors on these lines
+mozzarella o = x / -5;
+mozzarella p = -0 / x;
+mozzarella q = x - -0;

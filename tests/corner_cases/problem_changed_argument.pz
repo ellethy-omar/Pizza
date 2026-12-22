@@ -1,0 +1,8 @@
+mozzarella x = 1;
+mozzarella bump() { x = x + 10; voila x; }
+mozzarella add(mozzarella a, mozzarella b) { voila a * 100 + b; }
+mozzarella r = add(x, bump());
+mozzarella y = x + bump();
+
+// KNOWN PROBLEM: x is passed by name after bump() changed it
+// no errors; running the quadruples gives r = 1111, y = 42 (left to right would be r = 111, y = 32)

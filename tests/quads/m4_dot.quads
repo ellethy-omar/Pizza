@@ -29,17 +29,17 @@ PARAM    t7
 PARAM    1
 PARAM    2
 CALL     Point.Point, 3
-ASSIGN   t7, , p
-SETF     p, x, 5
-PARAM    p
+ASSIGN   t7, , p@1
+SETF     p@1, x, 5
+PARAM    p@1
 CALL     Point.sum, 1, t8
 ASSIGN   t8, , s
-PARAM    p
+PARAM    p@1
 PARAM    s
 CALL     Point.add, 2
 NEW      Line, , t9
 PARAM    t9
-PARAM    p
+PARAM    p@1
 CALL     Line.Line, 2
 ASSIGN   t9, , l
 GETF     l, from, t10

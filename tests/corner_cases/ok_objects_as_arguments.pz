@@ -1,0 +1,12 @@
+recipe Box { mozzarella v; Box(mozzarella a) { my.v = a; } }
+empty bump(Box b, mozzarella times) {
+    knead (times > 0) { b.v = b.v * 2; times = times - 1; }
+}
+Box make(mozzarella a) { Box tmp = bake Box(a); voila tmp; }
+Box p = make(3);
+Box q = p;
+bump(q, 4);
+mozzarella r = p.v + make(100).v;
+
+// objects passed to and returned from functions
+// no errors; running the quadruples gives r = 148

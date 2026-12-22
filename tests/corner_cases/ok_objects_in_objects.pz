@@ -1,0 +1,10 @@
+recipe Cheese { ranch cost = 1.5; }
+recipe Pizza { Cheese top; Pizza(Cheese c) { my.top = c; } Cheese cheese() { voila my.top; } }
+Pizza p = bake Pizza(bake Cheese());
+p.top.cost = p.top.cost + 1;
+ranch a = p.cheese().cost;
+p.cheese().cost = 9;
+ranch b = p.top.cost;
+
+// an object inside an object, and method().attribute
+// no errors; running the quadruples gives a = 2.5, b = 9

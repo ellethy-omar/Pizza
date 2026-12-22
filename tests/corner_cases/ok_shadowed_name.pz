@@ -1,0 +1,5 @@
+mozzarella x = 1;
+{ mozzarella x = 50; x = x + 1; }
+
+// no errors: the inner x is written x@2 in the quadruples
+// running the quadruples gives x = 1

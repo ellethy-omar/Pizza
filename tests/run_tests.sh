@@ -179,6 +179,15 @@ expect 2 --no-such-option "$DIR/lexer/demo.pz"
 expect 2 --tokens -o "$TMP/q" "$DIR/lexer/demo.pz"
 expect 2 -o "$TMP/no/such/dir/q" "$DIR/lexer/demo.pz"
 expect 0 --help
+
+# -o must never erase the program, however its path is written
+cp "$DIR/valid/m2_literals.pz" "$TMP/program.pz"
+ln -s program.pz "$TMP/link.pz"
+for out in program.pz ./program.pz link.pz; do
+    expect 2 -o "$TMP/$out" "$TMP/program.pz"
+    if cmp -s "$DIR/valid/m2_literals.pz" "$TMP/program.pz"; then ok
+    else bad "cli: -o $out changed the source file"; fi
+done
 end_suite cli
 
 printf '%s' "$summary"

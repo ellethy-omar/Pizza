@@ -1,0 +1,45 @@
+// A function or class where it is not allowed gives one error; its body and
+// the code after it are parsed normally.
+mozzarella outer(mozzarella a) {
+    mozzarella inner(mozzarella b) {
+        voila a + b;
+    }
+    voila inner(a);
+}
+recipe Pizza {
+    mozzarella size = 1;
+    recipe Topping {
+        mozzarella n;
+        mozzarella twice() { voila my.n * 2; }
+    }
+    mozzarella get() {
+        my.size = 2;
+        empty helper() { voila; }
+        helper();
+        voila my.size;
+    }
+}
+knead (hot) {
+    recipe Local {
+        mozzarella v;
+        Local(mozzarella x) { my.v = x; }
+        mozzarella read() { voila my.v; }
+    }
+    Local l = bake Local(1);
+    mozzarella r = l.read();
+    r = ;
+    enough;
+}
+menu (1) {
+    dish 1:
+        mozzarella one() { voila 1; }
+        enough;
+}
+empty open(mozzarella a) {
+    empty unclosed(mozzarella b {
+        b = a;
+    }
+    unclosed(2);
+}
+mozzarella last = outer(1);
+last = ;

@@ -82,7 +82,7 @@ bool type_assignable(Type dst, Type src)
 
 ExprAttr expr_attr(Type t, char *place)
 {
-    ExprAttr e = {t, place, NULL};
+    ExprAttr e = {t, place, NULL, false};
     return e;
 }
 

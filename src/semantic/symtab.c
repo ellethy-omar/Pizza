@@ -1,6 +1,7 @@
 #include "symtab.h"
 #include "diag.h"
 #include "memoryAllocation.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -82,6 +83,64 @@ static Symbol *find_in_scope(const Scope *scope, const char *name)
 
     /* 4. Loop ended: not in this scope */
     return NULL;
+}
+
+/* does this scope hold a variable (anything with a value) of that name? */
+static bool has_variable(const Scope *scope, const char *name)
+{
+    if (scope->kind == SC_CLASS) /* attributes are always written with their object */
+        return false;
+    const Symbol *s = find_in_scope(scope, name);
+    return s != NULL && (s->kind == SYM_VAR || s->kind == SYM_CONST ||
+                         s->kind == SYM_OBJECT || s->kind == SYM_PARAM);
+}
+
+/* is this scope a function's, or a block inside one? */
+static bool inside_function(const Scope *scope)
+{
+    while (scope != NULL && scope->kind != SC_FUNCTION)
+        scope = scope->parent;
+    return scope != NULL;
+}
+
+/* Words the quadruples use themselves: temporaries (t1), labels (L1) and the
+ * values of hot and cold (true, false). */
+static bool is_quad_word(const char *name)
+{
+    if (strcmp(name, "true") == 0 || strcmp(name, "false") == 0)
+        return true;
+    return (name[0] == 't' || name[0] == 'L') && name[1] != '\0' &&
+           name[1 + strspn(name + 1, "0123456789")] == '\0';
+}
+
+/* Would a variable declared here be mixed up with another one if the
+ * quadruples used its plain name? Yes if the quadruples use that word
+ * themselves, if it hides a variable of an enclosing scope, or, outside the
+ * functions, if a function above has a variable of that name (calling the
+ * function would overwrite this one). */
+static bool plain_name_taken(const char *name)
+{
+    if (current_scope->kind == SC_CLASS)
+        return false;
+    if (is_quad_word(name))
+        return true;
+    for (const Scope *sc = current_scope->parent; sc != NULL; sc = sc->parent)
+        if (has_variable(sc, name))
+            return true;
+    if (!inside_function(current_scope))
+        for (const Scope *sc = first_scope; sc != NULL; sc = sc->next)
+            if (has_variable(sc, name) && inside_function(sc))
+                return true;
+    return false;
+}
+
+/* name@scope: '@' cannot be written in a program, so it is never taken */
+static char *name_with_scope(const char *name)
+{
+    size_t size = strlen(name) + 16;
+    char *place = xmalloc(size);
+    snprintf(place, size, "%s@%d", name, current_scope->id);
+    return place;
 }
 
 static const char *sym_kind_name(SymKind k)
@@ -177,6 +236,8 @@ Symbol *sym_insert(const char *name, SymKind k, Type t, int line)
 
     /* fill in every field */
     s->name = xstrdup(name); /* own copy of the string */
+    bool is_variable = k == SYM_VAR || k == SYM_CONST || k == SYM_OBJECT || k == SYM_PARAM;
+    s->place = is_variable && plain_name_taken(name) ? name_with_scope(name) : s->name;
     s->kind = k;
     s->type = t; /* struct copied by value */
     s->scope_id = current_scope->id;

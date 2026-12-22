@@ -1,0 +1,13 @@
+mozzarella fact(mozzarella n) {
+    taste (n < 2) { voila 1; }
+    voila n * fact(n - 1);
+}
+mozzarella sum = 0;
+slice (mozzarella i = 1; i <= fact(3); i = i + 1) {
+    knead (sum < fact(i)) {
+        sum = sum + fact(fact(2));
+    }
+}
+
+// recursive calls inside a slice and a knead
+// no errors; running the quadruples gives sum = 720

@@ -9,7 +9,7 @@
 #include "symtab.h"
 #include "vars.h"
 
-typedef struct
+typedef struct FunctionContext
 {
     bool active;
     char *label;
@@ -17,6 +17,7 @@ typedef struct
     int line;
     int col;
     bool has_return;
+    struct FunctionContext *outer; /* the function this one is (wrongly) inside */
 } FunctionContext;
 
 typedef struct ClassNode
@@ -25,7 +26,20 @@ typedef struct ClassNode
     struct ClassNode *next;
 } ClassNode;
 
+/* What class_begin() replaces, for a class that is (wrongly) inside another
+ * class or a function. */
+typedef struct ClassContext
+{
+    const char *name;
+    Symbol *symbol;
+    Scope *members;
+    int new_before_ctor_line;
+    FunctionContext function;
+    struct ClassContext *outer;
+} ClassContext;
+
 static FunctionContext current;
+static ClassContext *outer_classes = NULL;
 static ClassNode *declared_classes = NULL;
 static const char *current_class = NULL;
 static Symbol *current_class_symbol = NULL;
@@ -83,6 +97,13 @@ static void declare_callable(SymKind kind, Type ret, const char *name, const Par
 
 static char *enter_body(Type ret, const char *name, const ParamList *params, int line, int col)
 {
+    FunctionContext *outer = NULL;
+    if (current.active)
+    {
+        outer = xmalloc(sizeof *outer);
+        *outer = current;
+    }
+    current.outer = outer;
     current.active = true;
     current.label = make_label(current_class, name);
     current.ret = ret;
@@ -109,13 +130,22 @@ static void leave_body(void)
 {
     scope_exit();
     in_function_body = false;
+    FunctionContext *outer = current.outer;
+    if (outer != NULL)
+    {
+        current = *outer;
+        free(outer);
+        return;
+    }
     current.label = NULL;
     current.active = false;
 }
 
 char *func_begin(Type ret, const char *name, const ParamList *params, int line, int col)
 {
-    declare_callable(current_class ? SYM_METHOD : SYM_FUNC, ret, name, params, line, col);
+    /* directly in a class, not in the body of one of its methods */
+    bool is_method = current_class != NULL && !current.active;
+    declare_callable(is_method ? SYM_METHOD : SYM_FUNC, ret, name, params, line, col);
     return enter_body(ret, name, params, line, col);
 }
 
@@ -197,6 +227,11 @@ char *class_begin(char *name, int line, int col)
         declared_classes = node;
     }
 
+    ClassContext *outer = xmalloc(sizeof *outer);
+    *outer = (ClassContext){current_class, current_class_symbol, current_members, new_before_ctor_line, current, outer_classes};
+    outer_classes = outer;
+    current = (FunctionContext){0};
+
     current_class = name;
     current_class_symbol = cls;
     current_members = scope_enter(SC_CLASS, name);
@@ -215,9 +250,14 @@ void class_end(const char *name)
 void class_abandon(void)
 {
     scope_exit();
-    current_class = NULL;
-    current_class_symbol = NULL;
-    current_members = NULL;
+    ClassContext *outer = outer_classes;
+    current_class = outer->name;
+    current_class_symbol = outer->symbol;
+    current_members = outer->members;
+    new_before_ctor_line = outer->new_before_ctor_line;
+    current = outer->function;
+    outer_classes = outer->outer;
+    free(outer);
 }
 
 void attr_declare(Type type, const char *name, bool is_const, const ExprAttr *init, int line, int col)
@@ -308,7 +348,7 @@ ExprAttr name_value(const char *name, int line, int col)
         return expr_error();
     }
     use_variable(s, line, col); /* M2 (T2.6): marks it used; use before initialization */
-    ExprAttr value = expr_attr(s->type, xstrdup(name));
+    ExprAttr value = expr_attr(s->type, xstrdup(s->place));
     value.sym = s;
     return value;
 }

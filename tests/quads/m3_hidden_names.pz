@@ -1,0 +1,22 @@
+// A variable that hides another one has its own name in the quadruples.
+mozzarella i = 50;
+slice (mozzarella i = 0; i < 2; i = i + 1) { }
+mozzarella y = i;
+// the body is a scope of its own: its i does not reset the counter
+slice (mozzarella k = 0; k < 3; k = k + 1) {
+    mozzarella k = 7;
+    y = y + k;
+}
+{ mozzarella y = i; { mozzarella y = y + 1; i = y; } i = y; }
+// parameters, locals, objects
+recipe Box { mozzarella y = 1; Box(mozzarella y) { my.y = y; } }
+Box b = bake Box(2);
+mozzarella f(mozzarella y) {
+    secretSauce mozzarella later = 9;
+    { Box b = bake Box(y); y = b.y; b.y = later; }
+    voila y;
+}
+// a function above has a local of this name
+mozzarella later = 5;
+later = later + f(1);
+b.y = later + y;

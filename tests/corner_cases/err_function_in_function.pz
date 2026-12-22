@@ -1,0 +1,10 @@
+mozzarella outer(mozzarella a) {
+    mozzarella inner(mozzarella b) {
+        voila b + 1;
+    }
+    voila inner(a);
+}
+mozzarella x = outer(1);
+
+// not allowed: one error, and the rest is still checked
+// line 2: function 'inner' cannot be declared inside a block

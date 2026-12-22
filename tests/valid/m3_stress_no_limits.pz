@@ -1,0 +1,670 @@
+// M3: no limit on nested loops or on the cases of a menu (once 100 and 200).
+mozzarella x = 1;
+knead (x > 0) {
+knead (x > 1) {
+knead (x > 2) {
+knead (x > 3) {
+knead (x > 4) {
+knead (x > 5) {
+knead (x > 6) {
+knead (x > 7) {
+knead (x > 8) {
+knead (x > 9) {
+knead (x > 10) {
+knead (x > 11) {
+knead (x > 12) {
+knead (x > 13) {
+knead (x > 14) {
+knead (x > 15) {
+knead (x > 16) {
+knead (x > 17) {
+knead (x > 18) {
+knead (x > 19) {
+knead (x > 20) {
+knead (x > 21) {
+knead (x > 22) {
+knead (x > 23) {
+knead (x > 24) {
+knead (x > 25) {
+knead (x > 26) {
+knead (x > 27) {
+knead (x > 28) {
+knead (x > 29) {
+knead (x > 30) {
+knead (x > 31) {
+knead (x > 32) {
+knead (x > 33) {
+knead (x > 34) {
+knead (x > 35) {
+knead (x > 36) {
+knead (x > 37) {
+knead (x > 38) {
+knead (x > 39) {
+knead (x > 40) {
+knead (x > 41) {
+knead (x > 42) {
+knead (x > 43) {
+knead (x > 44) {
+knead (x > 45) {
+knead (x > 46) {
+knead (x > 47) {
+knead (x > 48) {
+knead (x > 49) {
+knead (x > 50) {
+knead (x > 51) {
+knead (x > 52) {
+knead (x > 53) {
+knead (x > 54) {
+knead (x > 55) {
+knead (x > 56) {
+knead (x > 57) {
+knead (x > 58) {
+knead (x > 59) {
+knead (x > 60) {
+knead (x > 61) {
+knead (x > 62) {
+knead (x > 63) {
+knead (x > 64) {
+knead (x > 65) {
+knead (x > 66) {
+knead (x > 67) {
+knead (x > 68) {
+knead (x > 69) {
+knead (x > 70) {
+knead (x > 71) {
+knead (x > 72) {
+knead (x > 73) {
+knead (x > 74) {
+knead (x > 75) {
+knead (x > 76) {
+knead (x > 77) {
+knead (x > 78) {
+knead (x > 79) {
+knead (x > 80) {
+knead (x > 81) {
+knead (x > 82) {
+knead (x > 83) {
+knead (x > 84) {
+knead (x > 85) {
+knead (x > 86) {
+knead (x > 87) {
+knead (x > 88) {
+knead (x > 89) {
+knead (x > 90) {
+knead (x > 91) {
+knead (x > 92) {
+knead (x > 93) {
+knead (x > 94) {
+knead (x > 95) {
+knead (x > 96) {
+knead (x > 97) {
+knead (x > 98) {
+knead (x > 99) {
+knead (x > 100) {
+knead (x > 101) {
+knead (x > 102) {
+knead (x > 103) {
+knead (x > 104) {
+knead (x > 105) {
+knead (x > 106) {
+knead (x > 107) {
+knead (x > 108) {
+knead (x > 109) {
+knead (x > 110) {
+knead (x > 111) {
+knead (x > 112) {
+knead (x > 113) {
+knead (x > 114) {
+knead (x > 115) {
+knead (x > 116) {
+knead (x > 117) {
+knead (x > 118) {
+knead (x > 119) {
+knead (x > 120) {
+knead (x > 121) {
+knead (x > 122) {
+knead (x > 123) {
+knead (x > 124) {
+knead (x > 125) {
+knead (x > 126) {
+knead (x > 127) {
+knead (x > 128) {
+knead (x > 129) {
+taste (x == 1) { skip; }
+enough;
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+menu (x) {
+dish 0: x = 1; enough;
+dish 1: x = 2; enough;
+dish 2: x = 3; enough;
+dish 3: x = 4; enough;
+dish 4: x = 5; enough;
+dish 5: x = 6; enough;
+dish 6: x = 7; enough;
+dish 7: x = 8; enough;
+dish 8: x = 9; enough;
+dish 9: x = 10; enough;
+dish 10: x = 11; enough;
+dish 11: x = 12; enough;
+dish 12: x = 13; enough;
+dish 13: x = 14; enough;
+dish 14: x = 15; enough;
+dish 15: x = 16; enough;
+dish 16: x = 17; enough;
+dish 17: x = 18; enough;
+dish 18: x = 19; enough;
+dish 19: x = 20; enough;
+dish 20: x = 21; enough;
+dish 21: x = 22; enough;
+dish 22: x = 23; enough;
+dish 23: x = 24; enough;
+dish 24: x = 25; enough;
+dish 25: x = 26; enough;
+dish 26: x = 27; enough;
+dish 27: x = 28; enough;
+dish 28: x = 29; enough;
+dish 29: x = 30; enough;
+dish 30: x = 31; enough;
+dish 31: x = 32; enough;
+dish 32: x = 33; enough;
+dish 33: x = 34; enough;
+dish 34: x = 35; enough;
+dish 35: x = 36; enough;
+dish 36: x = 37; enough;
+dish 37: x = 38; enough;
+dish 38: x = 39; enough;
+dish 39: x = 40; enough;
+dish 40: x = 41; enough;
+dish 41: x = 42; enough;
+dish 42: x = 43; enough;
+dish 43: x = 44; enough;
+dish 44: x = 45; enough;
+dish 45: x = 46; enough;
+dish 46: x = 47; enough;
+dish 47: x = 48; enough;
+dish 48: x = 49; enough;
+dish 49: x = 50; enough;
+dish 50: x = 51; enough;
+dish 51: x = 52; enough;
+dish 52: x = 53; enough;
+dish 53: x = 54; enough;
+dish 54: x = 55; enough;
+dish 55: x = 56; enough;
+dish 56: x = 57; enough;
+dish 57: x = 58; enough;
+dish 58: x = 59; enough;
+dish 59: x = 60; enough;
+dish 60: x = 61; enough;
+dish 61: x = 62; enough;
+dish 62: x = 63; enough;
+dish 63: x = 64; enough;
+dish 64: x = 65; enough;
+dish 65: x = 66; enough;
+dish 66: x = 67; enough;
+dish 67: x = 68; enough;
+dish 68: x = 69; enough;
+dish 69: x = 70; enough;
+dish 70: x = 71; enough;
+dish 71: x = 72; enough;
+dish 72: x = 73; enough;
+dish 73: x = 74; enough;
+dish 74: x = 75; enough;
+dish 75: x = 76; enough;
+dish 76: x = 77; enough;
+dish 77: x = 78; enough;
+dish 78: x = 79; enough;
+dish 79: x = 80; enough;
+dish 80: x = 81; enough;
+dish 81: x = 82; enough;
+dish 82: x = 83; enough;
+dish 83: x = 84; enough;
+dish 84: x = 85; enough;
+dish 85: x = 86; enough;
+dish 86: x = 87; enough;
+dish 87: x = 88; enough;
+dish 88: x = 89; enough;
+dish 89: x = 90; enough;
+dish 90: x = 91; enough;
+dish 91: x = 92; enough;
+dish 92: x = 93; enough;
+dish 93: x = 94; enough;
+dish 94: x = 95; enough;
+dish 95: x = 96; enough;
+dish 96: x = 97; enough;
+dish 97: x = 98; enough;
+dish 98: x = 99; enough;
+dish 99: x = 100; enough;
+dish 100: x = 101; enough;
+dish 101: x = 102; enough;
+dish 102: x = 103; enough;
+dish 103: x = 104; enough;
+dish 104: x = 105; enough;
+dish 105: x = 106; enough;
+dish 106: x = 107; enough;
+dish 107: x = 108; enough;
+dish 108: x = 109; enough;
+dish 109: x = 110; enough;
+dish 110: x = 111; enough;
+dish 111: x = 112; enough;
+dish 112: x = 113; enough;
+dish 113: x = 114; enough;
+dish 114: x = 115; enough;
+dish 115: x = 116; enough;
+dish 116: x = 117; enough;
+dish 117: x = 118; enough;
+dish 118: x = 119; enough;
+dish 119: x = 120; enough;
+dish 120: x = 121; enough;
+dish 121: x = 122; enough;
+dish 122: x = 123; enough;
+dish 123: x = 124; enough;
+dish 124: x = 125; enough;
+dish 125: x = 126; enough;
+dish 126: x = 127; enough;
+dish 127: x = 128; enough;
+dish 128: x = 129; enough;
+dish 129: x = 130; enough;
+dish 130: x = 131; enough;
+dish 131: x = 132; enough;
+dish 132: x = 133; enough;
+dish 133: x = 134; enough;
+dish 134: x = 135; enough;
+dish 135: x = 136; enough;
+dish 136: x = 137; enough;
+dish 137: x = 138; enough;
+dish 138: x = 139; enough;
+dish 139: x = 140; enough;
+dish 140: x = 141; enough;
+dish 141: x = 142; enough;
+dish 142: x = 143; enough;
+dish 143: x = 144; enough;
+dish 144: x = 145; enough;
+dish 145: x = 146; enough;
+dish 146: x = 147; enough;
+dish 147: x = 148; enough;
+dish 148: x = 149; enough;
+dish 149: x = 150; enough;
+dish 150: x = 151; enough;
+dish 151: x = 152; enough;
+dish 152: x = 153; enough;
+dish 153: x = 154; enough;
+dish 154: x = 155; enough;
+dish 155: x = 156; enough;
+dish 156: x = 157; enough;
+dish 157: x = 158; enough;
+dish 158: x = 159; enough;
+dish 159: x = 160; enough;
+dish 160: x = 161; enough;
+dish 161: x = 162; enough;
+dish 162: x = 163; enough;
+dish 163: x = 164; enough;
+dish 164: x = 165; enough;
+dish 165: x = 166; enough;
+dish 166: x = 167; enough;
+dish 167: x = 168; enough;
+dish 168: x = 169; enough;
+dish 169: x = 170; enough;
+dish 170: x = 171; enough;
+dish 171: x = 172; enough;
+dish 172: x = 173; enough;
+dish 173: x = 174; enough;
+dish 174: x = 175; enough;
+dish 175: x = 176; enough;
+dish 176: x = 177; enough;
+dish 177: x = 178; enough;
+dish 178: x = 179; enough;
+dish 179: x = 180; enough;
+dish 180: x = 181; enough;
+dish 181: x = 182; enough;
+dish 182: x = 183; enough;
+dish 183: x = 184; enough;
+dish 184: x = 185; enough;
+dish 185: x = 186; enough;
+dish 186: x = 187; enough;
+dish 187: x = 188; enough;
+dish 188: x = 189; enough;
+dish 189: x = 190; enough;
+dish 190: x = 191; enough;
+dish 191: x = 192; enough;
+dish 192: x = 193; enough;
+dish 193: x = 194; enough;
+dish 194: x = 195; enough;
+dish 195: x = 196; enough;
+dish 196: x = 197; enough;
+dish 197: x = 198; enough;
+dish 198: x = 199; enough;
+dish 199: x = 200; enough;
+dish 200: x = 201; enough;
+dish 201: x = 202; enough;
+dish 202: x = 203; enough;
+dish 203: x = 204; enough;
+dish 204: x = 205; enough;
+dish 205: x = 206; enough;
+dish 206: x = 207; enough;
+dish 207: x = 208; enough;
+dish 208: x = 209; enough;
+dish 209: x = 210; enough;
+dish 210: x = 211; enough;
+dish 211: x = 212; enough;
+dish 212: x = 213; enough;
+dish 213: x = 214; enough;
+dish 214: x = 215; enough;
+dish 215: x = 216; enough;
+dish 216: x = 217; enough;
+dish 217: x = 218; enough;
+dish 218: x = 219; enough;
+dish 219: x = 220; enough;
+dish 220: x = 221; enough;
+dish 221: x = 222; enough;
+dish 222: x = 223; enough;
+dish 223: x = 224; enough;
+dish 224: x = 225; enough;
+dish 225: x = 226; enough;
+dish 226: x = 227; enough;
+dish 227: x = 228; enough;
+dish 228: x = 229; enough;
+dish 229: x = 230; enough;
+dish 230: x = 231; enough;
+dish 231: x = 232; enough;
+dish 232: x = 233; enough;
+dish 233: x = 234; enough;
+dish 234: x = 235; enough;
+dish 235: x = 236; enough;
+dish 236: x = 237; enough;
+dish 237: x = 238; enough;
+dish 238: x = 239; enough;
+dish 239: x = 240; enough;
+dish 240: x = 241; enough;
+dish 241: x = 242; enough;
+dish 242: x = 243; enough;
+dish 243: x = 244; enough;
+dish 244: x = 245; enough;
+dish 245: x = 246; enough;
+dish 246: x = 247; enough;
+dish 247: x = 248; enough;
+dish 248: x = 249; enough;
+dish 249: x = 250; enough;
+dish 250:
+menu (x) {
+dish 0: x = 1; enough;
+dish 1: x = 2; enough;
+dish 2: x = 3; enough;
+dish 3: x = 4; enough;
+dish 4: x = 5; enough;
+dish 5: x = 6; enough;
+dish 6: x = 7; enough;
+dish 7: x = 8; enough;
+dish 8: x = 9; enough;
+dish 9: x = 10; enough;
+dish 10: x = 11; enough;
+dish 11: x = 12; enough;
+dish 12: x = 13; enough;
+dish 13: x = 14; enough;
+dish 14: x = 15; enough;
+dish 15: x = 16; enough;
+dish 16: x = 17; enough;
+dish 17: x = 18; enough;
+dish 18: x = 19; enough;
+dish 19: x = 20; enough;
+dish 20: x = 21; enough;
+dish 21: x = 22; enough;
+dish 22: x = 23; enough;
+dish 23: x = 24; enough;
+dish 24: x = 25; enough;
+dish 25: x = 26; enough;
+dish 26: x = 27; enough;
+dish 27: x = 28; enough;
+dish 28: x = 29; enough;
+dish 29: x = 30; enough;
+dish 30: x = 31; enough;
+dish 31: x = 32; enough;
+dish 32: x = 33; enough;
+dish 33: x = 34; enough;
+dish 34: x = 35; enough;
+dish 35: x = 36; enough;
+dish 36: x = 37; enough;
+dish 37: x = 38; enough;
+dish 38: x = 39; enough;
+dish 39: x = 40; enough;
+dish 40: x = 41; enough;
+dish 41: x = 42; enough;
+dish 42: x = 43; enough;
+dish 43: x = 44; enough;
+dish 44: x = 45; enough;
+dish 45: x = 46; enough;
+dish 46: x = 47; enough;
+dish 47: x = 48; enough;
+dish 48: x = 49; enough;
+dish 49: x = 50; enough;
+dish 50: x = 51; enough;
+dish 51: x = 52; enough;
+dish 52: x = 53; enough;
+dish 53: x = 54; enough;
+dish 54: x = 55; enough;
+dish 55: x = 56; enough;
+dish 56: x = 57; enough;
+dish 57: x = 58; enough;
+dish 58: x = 59; enough;
+dish 59: x = 60; enough;
+dish 60: x = 61; enough;
+dish 61: x = 62; enough;
+dish 62: x = 63; enough;
+dish 63: x = 64; enough;
+dish 64: x = 65; enough;
+dish 65: x = 66; enough;
+dish 66: x = 67; enough;
+dish 67: x = 68; enough;
+dish 68: x = 69; enough;
+dish 69: x = 70; enough;
+dish 70: x = 71; enough;
+dish 71: x = 72; enough;
+dish 72: x = 73; enough;
+dish 73: x = 74; enough;
+dish 74: x = 75; enough;
+dish 75: x = 76; enough;
+dish 76: x = 77; enough;
+dish 77: x = 78; enough;
+dish 78: x = 79; enough;
+dish 79: x = 80; enough;
+dish 80: x = 81; enough;
+dish 81: x = 82; enough;
+dish 82: x = 83; enough;
+dish 83: x = 84; enough;
+dish 84: x = 85; enough;
+dish 85: x = 86; enough;
+dish 86: x = 87; enough;
+dish 87: x = 88; enough;
+dish 88: x = 89; enough;
+dish 89: x = 90; enough;
+dish 90: x = 91; enough;
+dish 91: x = 92; enough;
+dish 92: x = 93; enough;
+dish 93: x = 94; enough;
+dish 94: x = 95; enough;
+dish 95: x = 96; enough;
+dish 96: x = 97; enough;
+dish 97: x = 98; enough;
+dish 98: x = 99; enough;
+dish 99: x = 100; enough;
+dish 100: x = 101; enough;
+dish 101: x = 102; enough;
+dish 102: x = 103; enough;
+dish 103: x = 104; enough;
+dish 104: x = 105; enough;
+dish 105: x = 106; enough;
+dish 106: x = 107; enough;
+dish 107: x = 108; enough;
+dish 108: x = 109; enough;
+dish 109: x = 110; enough;
+dish 110: x = 111; enough;
+dish 111: x = 112; enough;
+dish 112: x = 113; enough;
+dish 113: x = 114; enough;
+dish 114: x = 115; enough;
+dish 115: x = 116; enough;
+dish 116: x = 117; enough;
+dish 117: x = 118; enough;
+dish 118: x = 119; enough;
+dish 119: x = 120; enough;
+dish 120: x = 121; enough;
+dish 121: x = 122; enough;
+dish 122: x = 123; enough;
+dish 123: x = 124; enough;
+dish 124: x = 125; enough;
+dish 125: x = 126; enough;
+dish 126: x = 127; enough;
+dish 127: x = 128; enough;
+dish 128: x = 129; enough;
+dish 129: x = 130; enough;
+dish 130: x = 131; enough;
+dish 131: x = 132; enough;
+dish 132: x = 133; enough;
+dish 133: x = 134; enough;
+dish 134: x = 135; enough;
+dish 135: x = 136; enough;
+dish 136: x = 137; enough;
+dish 137: x = 138; enough;
+dish 138: x = 139; enough;
+dish 139: x = 140; enough;
+dish 140: x = 141; enough;
+dish 141: x = 142; enough;
+dish 142: x = 143; enough;
+dish 143: x = 144; enough;
+dish 144: x = 145; enough;
+dish 145: x = 146; enough;
+dish 146: x = 147; enough;
+dish 147: x = 148; enough;
+dish 148: x = 149; enough;
+dish 149: x = 150; enough;
+}
+houseSpecial: x = 0;
+}

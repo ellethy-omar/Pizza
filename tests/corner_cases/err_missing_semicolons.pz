@@ -1,0 +1,11 @@
+empty f() { }
+knead (hot) {
+    f()
+    enough
+}
+f()
+
+// three missing ; around a call in a loop
+// line 4: unexpected 'enough', expecting ';' or '.'
+// line 5: unexpected '}', expecting ';'
+// last line: unexpected end of file, expecting ';' or '.'

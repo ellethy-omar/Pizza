@@ -1,0 +1,14 @@
+mozzarella a = 0; mozzarella b = 0; mozzarella c = 0;
+slice (mozzarella i = 0; i < 6; i = i + 1) {
+    menu (i) {
+        dish 0: a = a + 1; enough;
+        dish 1: skip;
+        dish 2: a = a + 10;
+        dish 3: b = b + 1; enough;
+        houseSpecial: b = b + 100;
+    }
+    c = c + 1;
+}
+
+// skip inside a menu goes to the loop, enough leaves only the menu
+// no errors; running the quadruples gives a = 11, b = 202, c = 5
