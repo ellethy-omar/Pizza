@@ -1,10 +1,28 @@
 // M2: assignment statements (lvalue '=' expr ';').
+mozzarella x;
+mozzarella price = 9;
+mozzarella count = 2;
+mozzarella discount = 1;
+mozzarella total;
+oven flag = hot;
+dough name;
+ranch weight;
+
 x = 5;
 x = x + 1;
 total = price * count - discount;
 flag = !flag;
 name = "margherita";
+weight = 3;                     // int -> float is allowed
+weight = weight * 1.5;
 
 // member assignment: lvalue : postfix '.' IDENT
-p.x = 5;
+recipe Box
+{
+    mozzarella width;
+    mozzarella size;
+}
+Box p = bake Box();
+mozzarella p_size = 4;
+p.width = 5;
 p.size = p_size * 2;

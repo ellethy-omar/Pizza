@@ -1,4 +1,4 @@
-// M2 (T2.4): operand types of every operator. One error per bad operator.
+// M2 check 4 (T2.4): operand types of every operator. One error per bad operator.
 
 // Correct: no errors on these lines
 ranch mixed = 1 + 2.5;           // int + float -> float

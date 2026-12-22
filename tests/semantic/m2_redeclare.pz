@@ -1,0 +1,20 @@
+// M2 check 1 (T2.3): a name declared twice in the same scope (R4.1).
+
+// Correct: different names, and shadowing in an inner block
+mozzarella count;
+secretSauce mozzarella SIZE = 30;
+{
+    mozzarella count = 1;              // shadows the global count: allowed
+    {
+        oven count = hot;              // shadows again, any type: allowed
+    }
+}
+
+// Wrong: one error each, pointing back at the first declaration
+mozzarella count;
+ranch count = 2.5;                     // a different type does not help
+oven SIZE = cold;                      // constants share the same names
+{
+    olive letter;
+    olive letter = 'b';                // inside a block too
+}

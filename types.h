@@ -66,6 +66,19 @@ typedef struct
 ExprAttr expr_attr(Type t, char *place); /* sym = NULL; place must be a heap string */
 ExprAttr expr_error(void);               /* type T_ERROR, place: a new "?" string */
 
+/* -------------------------------------------------------------- LValue */
+
+/* The left side of '=' (added after the Day 2 freeze; an addition only).
+ *   x = v;       object NULL       -> ASSIGN v, , x
+ *   p.size = v;  object "p" (place) -> SETF   p, size, v   (M4 fills it) */
+typedef struct
+{
+    Type type;          /* what may be stored there (T_ERROR: already reported) */
+    char *name;         /* the variable, or the attribute after the '.' */
+    char *object;       /* place of the object for a member; NULL for a name */
+    struct Symbol *sym; /* the variable or attribute entry; NULL if unknown */
+} LValue;
+
 /* ------------------------------------------------------------- ArgList */
 
 /* The arguments of a call, in order: f(a, b + 1) holds two ExprAttr.

@@ -5,4 +5,5 @@ mozzarella c = -a;
 mozzarella d = - -a;
 mozzarella e = -(a + b) * -c;
 ranch g = ((a + (b - c)) / 2.0) * 1.5;
+mozzarella x;
 x = a * b + c * d - e % 2;

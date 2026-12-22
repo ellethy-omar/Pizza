@@ -1,0 +1,6 @@
+ASSIGN   Box, , b
+ASSIGN   3, , scale
+SETF     b, width, 4
+MUL      scale, 2, t1
+ADD      t1, 1, t2
+SETF     b, height, t2

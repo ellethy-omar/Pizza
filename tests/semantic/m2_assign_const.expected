@@ -1,0 +1,4 @@
+Semantic error at line 9, column 1: cannot assign to constant 'SIZE' (declared with secretSauce at line 4)
+Semantic error at line 10, column 1: cannot assign to constant 'PI' (declared with secretSauce at line 5)
+Semantic error at line 12, column 5: cannot assign to constant 'SIZE' (declared with secretSauce at line 4)
+Semantic error at line 14, column 1: cannot assign to constant 'SIZE' (declared with secretSauce at line 4)

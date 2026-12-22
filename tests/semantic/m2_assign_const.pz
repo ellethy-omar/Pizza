@@ -1,0 +1,14 @@
+// M2 check 6 (T2.5): assigning to a secretSauce constant.
+
+// Correct: a constant gets its value once, in its declaration
+secretSauce mozzarella SIZE = 30;
+secretSauce ranch PI = 3.14;
+mozzarella n = SIZE;
+
+// Wrong: one error each
+SIZE = 31;
+PI = PI * 2.0;
+{
+    SIZE = 0;                          // from an inner block too
+}
+SIZE = "big";                          // reported once: the constant, not also the type

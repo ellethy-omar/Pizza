@@ -1,0 +1,12 @@
+// M2 (T2.5): assigning to an object's attribute emits SETF object, attr, value.
+// `bake` is still M4's placeholder; this golden file changes when M4 emits NEW.
+recipe Box
+{
+    mozzarella width;
+    mozzarella height;
+}
+
+Box b = bake Box();
+mozzarella scale = 3;
+b.width = 4;
+b.height = scale * 2 + 1;

@@ -1,0 +1,6 @@
+Semantic error at line 17, column 3: cannot assign a value of type float to 'n' of type int
+Semantic error at line 18, column 4: cannot assign a value of type int to 'ok' of type bool
+Semantic error at line 19, column 3: cannot assign a value of type string to 'n' of type int
+Semantic error at line 20, column 3: cannot assign a value of type char to 'f' of type float
+Semantic error at line 21, column 3: cannot assign a value of type string to 'c' of type char
+Semantic error at line 22, column 3: cannot assign a value of type char to 's' of type string
