@@ -250,6 +250,8 @@ function hintFor(d) {
         return 'Move this line up, right after the { of its block. In a dish, put it in its own { }.';
     if (/^(function|class) .* cannot be declared inside/.test(d.message))
         return 'Move it out, to the top level of the file. If it is there already, a } is missing above it.';
+    if (/may end without a 'voila'$/.test(d.message))
+        return 'Some way through it reaches the last } with no voila. Add one at the end, or an otherwise that has one.';
     return null;
 }
 
@@ -258,6 +260,8 @@ function complain(d) {
     let x;
     if ((x = unclosedParen(d)))
         return `Line ${d.line}! You opened a ( after '${x}' and never closed it! Were you born in a barn?!`;
+    if ((x = m.match(/^'(.+?)' may end without a 'voila'/)))
+        return `'${x[1]}' on line ${d.line} sometimes comes back with an empty plate! Where is my voila?!`;
     if (d.kind === 'Warning' && (x = m.match(/^'(.+?)' declared but never used/)))
         return `You ordered '${x[1]}' on line ${d.line} and never touched it. What a waste!`;
     if (d.kind === 'Syntax error' && (x = m.match(/^unexpected (.+?)(?:, expecting .*)?$/)))

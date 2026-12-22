@@ -142,7 +142,7 @@ int main(void)
     CHECK(strstr(buf, "name") && strstr(buf, "scopekind") && strstr(buf, "signature"), "header line is printed");
     CHECK(strstr(buf, "Point") && strstr(buf, "CLASS"), "the class row is printed");
     CHECK(strstr(buf, "ATTR") && strstr(buf, "px"), "the attribute row is printed");
-    CHECK(strstr(buf, "METHOD") && strstr(buf, "(int, bool)"), "the method row shows its signature");
+    CHECK(strstr(buf, "METHOD") && strstr(buf, "(mozzarella, oven)"), "the method row shows its signature");
     CHECK(strstr(buf, "class") && strstr(buf, "block") && strstr(buf, "global"), "scope kinds are printed");
     CHECK(strstr(buf, "zz") && strstr(buf, "unused_var"), "symbols of closed scopes are still printed");
     CHECK(strstr(buf, "(null)") == NULL, "no NULL string reaches the output (plain blocks print '-')");

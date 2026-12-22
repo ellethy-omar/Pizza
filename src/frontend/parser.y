@@ -101,8 +101,8 @@ static void switch_push_unknown(void)
 static void check_condition(ExprAttr cond, const char *what, int line, int col)
 {
     if (!type_is_error(cond.type) && cond.type.kind != T_BOOL)
-        diag_error(D_SEMANTIC, line, col, "condition of '%s' must be bool, not %s",
-                   what, type_name(cond.type));
+        diag_error(D_SEMANTIC, line, col, "condition of '%s' must be %s, not %s",
+                   what, type_name(type_make(T_BOOL)), type_name(cond.type));
 }
 
 %}

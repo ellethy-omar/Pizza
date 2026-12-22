@@ -1,27 +1,27 @@
 Semantic error at line 8, column 36: 'x' is an attribute, use 'my.x'
-Semantic error at line 9, column 33: 'Point.wrongReturn' must return string, not int
+Semantic error at line 9, column 33: 'Point.wrongReturn' must return dough, not mozzarella
 Semantic error at line 27, column 17: 'q' is not declared
-Semantic error at line 28, column 19: cannot access 'x': a value of type int is not an object
+Semantic error at line 28, column 19: cannot access 'x': a value of type mozzarella is not an object
 Semantic error at line 29, column 19: class 'Point' has no attribute 'z'
 Semantic error at line 30, column 3: class 'Point' has no attribute 'z'
-Semantic error at line 31, column 3: cannot assign a value of type string to attribute 'x' of type int
+Semantic error at line 31, column 3: cannot assign a value of type dough to attribute 'x' of type mozzarella
 Semantic error at line 32, column 3: cannot assign to constant attribute 'MAX'
 Semantic error at line 33, column 3: class 'Point' has no method 'nope'
 Semantic error at line 34, column 3: method 'sum' expects 1 argument, but 0 were given
-Semantic error at line 35, column 3: argument 1 of method 'sum': expected int, got bool
+Semantic error at line 35, column 3: argument 1 of method 'sum': expected mozzarella, got oven
 Semantic error at line 36, column 3: 'x' is an attribute of class 'Point', not a method
 Semantic error at line 37, column 19: 'sum' is a method of class 'Point', not an attribute
 Semantic error at line 38, column 17: the call returns no value ('empty') but is used as a value
 Semantic error at line 39, column 17: 'my' used outside a class
-Semantic error at line 40, column 6: cannot initialize 'e7' of type bool with a value of type int
-Semantic error at line 41, column 21: cannot access 'y': a value of type int is not an object
+Semantic error at line 40, column 6: cannot initialize 'e7' of type oven with a value of type mozzarella
+Semantic error at line 41, column 21: cannot access 'y': a value of type mozzarella is not an object
 Semantic error at line 42, column 17: 'Point' is not a variable
 Semantic error at line 43, column 3: class 'Point' has no method 'Point'
-Semantic error at line 44, column 3: cannot assign a value of type Line to attribute 'x' of type int
-Semantic error at line 46, column 39: 'badReturn' must return int, not string
-Semantic error at line 47, column 41: argument 1 of constructor 'Point': expected int, got string
+Semantic error at line 44, column 3: cannot assign a value of type Line to attribute 'x' of type mozzarella
+Semantic error at line 46, column 39: 'badReturn' must return mozzarella, not dough
+Semantic error at line 47, column 41: argument 1 of constructor 'Point': expected mozzarella, got dough
 Semantic error at line 48, column 18: 'ghost' is not declared
 Semantic error at line 48, column 30: 'ghost2' is not declared
 Semantic error at line 50, column 8: 'Point' is already declared in this scope (line 1)
-Semantic error at line 56, column 40: 'sameNameBad' must return string, not int
+Semantic error at line 56, column 40: 'sameNameBad' must return dough, not mozzarella
 Semantic error at line 57, column 55: class 'Point' has no attribute 'w'

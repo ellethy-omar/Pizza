@@ -91,7 +91,7 @@ int main(void)
     CHECK(!check_call_args(add, args2(S, "\"hi\"", F, "1.0"), 8, 3), "string for int");
     CHECK(diag_error_total() == 1, "one bad argument: exactly one error");
     CHECK(strcmp(capture(0), "Semantic error at line 8, column 3: "
-                             "argument 1 of function 'add': expected int, got string\n") == 0,
+                             "argument 1 of function 'add': expected mozzarella, got dough\n") == 0,
           "bad argument: message");
 
     diag_reset();

@@ -3,6 +3,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "quad.h"
 #include "memoryAllocation.h"
 
@@ -63,6 +64,78 @@ void quad_disable(void)
 int quad_count(void)
 {
     return count;
+}
+
+static bool is_op(const Quad *q, const char *op)
+{
+    return strcmp(q->op, op) == 0;
+}
+
+/* Index of the quad that places this label, or count if none does. */
+static int find_label(const int *label_at, int lowest, int highest, const char *label)
+{
+    int n = atoi(label + 1); /* L12 -> 12 */
+    return n >= lowest && n <= highest ? label_at[n - lowest] : count;
+}
+
+bool quad_end_reachable(int first)
+{
+    if (first >= count)
+        return true;
+
+    /* 1. Where each label of this part is */
+    int lowest = next_label, highest = 0;
+    for (int i = first; i < count; i++)
+        if (is_op(&quads[i], "LABEL"))
+        {
+            int n = atoi(quads[i].res + 1);
+            lowest = n < lowest ? n : lowest;
+            highest = n > highest ? n : highest;
+        }
+    int labels = highest >= lowest ? highest - lowest + 1 : 0;
+    int *label_at = xmalloc((size_t)(labels + 1) * sizeof *label_at);
+    for (int i = 0; i < labels; i++)
+        label_at[i] = count;
+    for (int i = first; i < count; i++)
+        if (is_op(&quads[i], "LABEL"))
+            label_at[atoi(quads[i].res + 1) - lowest] = i;
+
+    /* 2. Walk from the first quad; branches still to follow wait in todo.
+     * Each quad is followed once and adds at most one branch. */
+    int size = count - first;
+    bool *seen = xmalloc((size_t)size * sizeof *seen);
+    memset(seen, 0, (size_t)size * sizeof *seen);
+    int *todo = xmalloc((size_t)(size + 1) * sizeof *todo);
+    int waiting = 0;
+    bool end_reached = false;
+
+    todo[waiting++] = first;
+    while (waiting > 0 && !end_reached)
+    {
+        int i = todo[--waiting];
+        while (i < count && !seen[i - first])
+        {
+            const Quad *q = &quads[i];
+            seen[i - first] = true;
+            if (is_op(q, "RET"))
+                break;
+            bool on_false = is_op(q, "JZ"), on_true = is_op(q, "JNZ");
+            bool jumps = is_op(q, "JMP") || (on_false && strcmp(q->a1, "true") != 0) ||
+                         (on_true && strcmp(q->a1, "false") != 0);
+            bool goes_on = !is_op(q, "JMP") && !(on_false && strcmp(q->a1, "false") == 0) &&
+                           !(on_true && strcmp(q->a1, "true") == 0);
+            int target = jumps ? find_label(label_at, lowest, highest, q->res) : 0;
+            if (jumps && goes_on)
+                todo[waiting++] = target;
+            i = goes_on ? i + 1 : target;
+        }
+        end_reached = i >= count;
+    }
+
+    free(label_at);
+    free(seen);
+    free(todo);
+    return end_reached;
 }
 
 void quad_print(FILE *out)

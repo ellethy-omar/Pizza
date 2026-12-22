@@ -101,7 +101,7 @@ Generated files and objects go to `build/`; only the `pizza` executable is writt
 |---|---|
 | `TypeKind`, `Type` | The type of a value: `T_INT`, `T_FLOAT`, `T_BOOL`, `T_CHAR`, `T_STRING`, `T_VOID`, `T_CLASS` (with the class name in `Type.cls`), or `T_ERROR` (an error already reported: matches every type). |
 | `type_make(k)`, `type_class(name)`, `type_error()` | Build a type. |
-| `type_name(t)` | `"int"`, `"float"`, …, or the class name; used in messages and the symbol table. |
+| `type_name(t)` | the word used in a program: `"mozzarella"`, `"ranch"`, …, or the class name; used in messages and the symbol table. |
 | `type_equal(a, b)` | Same kind, and the same class for objects; `T_ERROR` equals anything. |
 | `type_assignable(dst, src)` | May a `src` value be stored in a `dst`? Equal types, or int into float. |
 | `ExprAttr` | The value of every expression: `type`, `place` (temporary, name or literal) and `sym` (the variable's symbol when the expression is a plain name). |
@@ -495,19 +495,19 @@ slice (mozzarella i = 0; i < SIZE; i = i + 1) {
 Warning at line 13: 'spare' declared but never used
 ==================== Symbol Table ====================
 name           kind     type         scope scopekind owner          line  init  used  signature
-SIZE           CONST    int          1     global    global         1     yes   yes   -
+SIZE           CONST    mozzarella   1     global    global         1     yes   yes   -
 Pizza          CLASS    Pizza        1     global    global         2     no    no    -
-add            FUNC     int          1     global    global         7     no    yes   (int, int)
+add            FUNC     mozzarella   1     global    global         7     no    yes   (mozzarella, mozzarella)
 margherita     OBJECT   Pizza        1     global    global         8     yes   no    -
-total          VAR      int          1     global    global         9     yes   yes   -
-price          ATTR     float        2     class     Pizza          3     yes   yes   -
-Pizza          CTOR     void         2     class     Pizza          4     no    no    (float)
-half           METHOD   float        2     class     Pizza          5     no    no    ()
-p              PARAM    float        3     function  Pizza.Pizza    4     yes   yes   -
-a              PARAM    int          5     function  add            7     yes   yes   -
-b              PARAM    int          5     function  add            7     yes   yes   -
-i              VAR      int          6     block     -              10    yes   yes   -
-spare          VAR      bool         8     block     -              13    yes   no    -
+total          VAR      mozzarella   1     global    global         9     yes   yes   -
+price          ATTR     ranch        2     class     Pizza          3     yes   yes   -
+Pizza          CTOR     empty        2     class     Pizza          4     no    no    (ranch)
+half           METHOD   ranch        2     class     Pizza          5     no    no    ()
+p              PARAM    ranch        3     function  Pizza.Pizza    4     yes   yes   -
+a              PARAM    mozzarella   5     function  add            7     yes   yes   -
+b              PARAM    mozzarella   5     function  add            7     yes   yes   -
+i              VAR      mozzarella   6     block     -              10    yes   yes   -
+spare          VAR      oven         8     block     -              13    yes   no    -
 ```
 
 Scopes with no symbols (the body of `half`, the body of the `slice`) have an id but print no rows.
@@ -681,12 +681,12 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 | # | Check | Message | Example | Test file |
 |---|---|---|---|---|
 | 1 | Name declared twice in one scope | `'count' is already declared in this scope (line 4)` | `mozzarella count; ranch count = 2.5;` | `m2_redeclare.pz` |
-| 2 | Initializer of the wrong type | `cannot initialize 'ready' of type bool with a value of type int` | `oven ready = 5;` | `m2_init_type.pz` |
+| 2 | Initializer of the wrong type | `cannot initialize 'ready' of type oven with a value of type mozzarella` | `oven ready = 5;` | `m2_init_type.pz` |
 | 3 | Undeclared class used as a type | `'Banana' is not a declared class` | `Banana b;` | `m2_unknown_class.pz` |
-| 4 | Operator applied to the wrong types | `improper use of '+': operands are string and int`; `improper use of '!': operand is int` | `"pizza" + 1`, `!5` | `m2_operand_types.pz` |
+| 4 | Operator applied to the wrong types | `improper use of '+': operands are dough and mozzarella`; `improper use of '!': operand is mozzarella` | `"pizza" + 1`, `!5` | `m2_operand_types.pz` |
 | 5 | Undeclared name | `'missing' is not declared` | `missing = 1;` | `m2_assign_undeclared.pz` |
 | 6 | Assignment to a constant (extra) | `cannot assign to constant 'SIZE' (declared with secretSauce at line 4)` | `SIZE = 31;` | `m2_assign_const.pz` |
-| 7 | Assigned value of the wrong type | `cannot assign a value of type float to 'n' of type int` | `n = 2.5;` | `m2_assign_type.pz` |
+| 7 | Assigned value of the wrong type | `cannot assign a value of type ranch to 'n' of type mozzarella` | `n = 2.5;` | `m2_assign_type.pz` |
 | 8 | Variable read before it has a value | `'x' is used before it is given a value (declared at line 25)` | `mozzarella x; x = x + 1;` | `m2_use_before_init.pz` |
 | 40 | Division or modulo by a literal zero (extra) | `division by zero`; `modulo by zero` | `x / 0`, `x / 0.0`, `x % 0`, `x / -0` | `m2_div_by_zero.pz` |
 
@@ -697,9 +697,9 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 | 9 | Unused variable (warning) | `'unused' declared but never used` | `{ mozzarella unused = 1; }` | `m3_scopes.pz` |
 | 10 | Name used outside its scope | `'i' is not declared` | the loop variable of a `slice`, read after the loop | `m3_scopes.pz` |
 | 11 | Redeclaration in a block (shadowing an outer name is allowed) | `'a' is already declared in this scope (line 5)` | `{ mozzarella a = 1; mozzarella a = 2; }` | `m3_scopes.pz` |
-| 12 | Condition that is not a bool | `condition of 'taste' must be bool, not int` (also `knead`, `until`, `slice`) | `taste (x) { }` | `m3_checks.pz` |
+| 12 | Condition that is not a bool | `condition of 'taste' must be oven, not mozzarella` (also `knead`, `until`, `slice`) | `taste (x) { }` | `m3_checks.pz` |
 | 13 | `enough` / `skip` outside a loop (extra) | `'enough' used outside of a loop or switch`; `'skip' used outside of a loop` | `enough;` at top level; `skip` in a `menu` | `m3_checks.pz` |
-| 14 | Case label of the wrong type (extra) | `case 'a' is char but the menu tests int` | `menu (x) { dish 'a': ... }` | `m3_checks.pz` |
+| 14 | Case label of the wrong type (extra) | `case 'a' is olive but the menu tests mozzarella` | `menu (x) { dish 'a': ... }` | `m3_checks.pz` |
 | 15 | Duplicate case label (extra) | `duplicate case 1` | `dish 1: ... dish 1: ...` | `m3_checks.pz` |
 
 ### 8.3 Functions and calls (M4, M1)
@@ -707,12 +707,13 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 | # | Check | Message | Example | Test file |
 |---|---|---|---|---|
 | 16 | Function or parameter declared twice | `'one' is already declared in this scope (line 1)` | two functions `one`; `twice(mozzarella a, dough a)` | `m4_functions.pz` |
-| 17 | Return value of the wrong type (extra) | `'wrongType' must return int, not string` | `mozzarella wrongType() { voila "hi"; }` | `m4_functions.pz` |
-| 18 | Missing return value (extra) | `'forgotten' must return a value of type int` | `mozzarella forgotten(mozzarella a) { }` | `m4_functions.pz` |
+| 17 | Return value of the wrong type (extra) | `'wrongType' must return mozzarella, not dough` | `mozzarella wrongType() { voila "hi"; }` | `m4_functions.pz` |
+| 18 | Missing return value (extra) | `'forgotten' must return a value of type mozzarella` | `mozzarella forgotten(mozzarella a) { }` | `m4_functions.pz` |
+| 41 | Function that returns on some paths only (extra, a warning) | `'g' may end without a 'voila'`; found by following the jumps of its quadruples (`quad_end_reachable`), not reported after a syntax error | `mozzarella g(mozzarella a) { taste (a > 1) { voila 1; } }` | `m4_missing_voila.pz` |
 | 19 | Value returned from an `empty` function or a constructor (extra) | `'noValue' cannot return a value` | `empty noValue() { voila 5; }` | `m4_functions.pz` |
 | 20 | `voila` outside a function (extra) | `return outside a function` | `voila 3;` at top level | `m4_functions.pz` |
 | 21 | Undeclared function | `function 'nope' is not declared` | `nope(1)` | `m1_calls.pz` |
-| 22 | Wrong number or types of arguments | `function 'add' expects 2 arguments, but 1 was given`; `argument 1 of function 'add': expected int, got bool` | `add(1)`, `add(hot, 2)` | `m1_calls.pz` |
+| 22 | Wrong number or types of arguments | `function 'add' expects 2 arguments, but 1 was given`; `argument 1 of function 'add': expected mozzarella, got oven` | `add(1)`, `add(hot, 2)` | `m1_calls.pz` |
 | 23 | Calling something that is not a function | `'v' is not a function or method` | `v(2)` where `v` is a variable | `m1_calls.pz` |
 | 24 | Result of an `empty` call used as a value (extra) | `the call returns no value ('empty') but is used as a value` | `mozzarella r = log("x");` | `m1_calls.pz` |
 | 25 | Method called without an object | `method 'getX' must be called through an object, as my.getX(...)` | `getX()` inside the class | `m1_calls.pz` |
@@ -726,10 +727,10 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 | 28 | Undeclared attribute | `class 'Point' has no attribute 'z'` | `p.z = 1;` | `m4_dot.pz` |
 | 29 | Undeclared method | `class 'Point' has no method 'nope'` | `p.nope();` | `m4_dot.pz` |
 | 30 | Attribute used as a method or method as an attribute | `'x' is an attribute of class 'Point', not a method`; `'sum' is a method of class 'Point', not an attribute` | `p.x();`, `p.sum` | `m4_dot.pz` |
-| 31 | Value of the wrong type assigned to an attribute | `cannot assign a value of type string to attribute 'x' of type int` | `p.x = "hi";` | `m4_dot.pz` |
-| 32 | Number and types of method arguments | `method 'sum' expects 1 argument, but 0 were given`; `argument 1 of method 'sum': expected int, got bool` | `p.sum();`, `p.sum(hot);` | `m4_dot.pz` |
+| 31 | Value of the wrong type assigned to an attribute | `cannot assign a value of type dough to attribute 'x' of type mozzarella` | `p.x = "hi";` | `m4_dot.pz` |
+| 32 | Number and types of method arguments | `method 'sum' expects 1 argument, but 0 were given`; `argument 1 of method 'sum': expected mozzarella, got oven` | `p.sum();`, `p.sum(hot);` | `m4_dot.pz` |
 | 33 | Assignment to a constant attribute (extra) | `cannot assign to constant attribute 'MAX'` | `p.MAX = 3;` | `m4_dot.pz` |
-| 34 | `.` on a value that is not an object | `cannot access 'x': a value of type int is not an object` | `n.x` | `m4_dot.pz` |
+| 34 | `.` on a value that is not an object | `cannot access 'x': a value of type mozzarella is not an object` | `n.x` | `m4_dot.pz` |
 | 35 | `my` outside a class; attribute without `my` | `'my' used outside a class`; `'x' is an attribute, use 'my.x'` | `my.x` at top level; `voila x;` in a method | `m4_dot.pz` |
 | 36 | Class name used as a value | `'Point' is not a variable` | `mozzarella e9 = Point;` | `m4_dot.pz` |
 | 37 | Constructor arguments (bonus) | `constructor 'Point' expects 2 arguments, but 1 was given`; `no constructor is declared for class 'Plain', so it takes no arguments` | `bake Point(1)`, `bake Plain(1)` | `m4_objects.pz` |
@@ -755,7 +756,7 @@ There is no arithmetic on `char`, `bool` or `string` (`+` does not join strings)
 A value whose error was already reported gets the type `T_ERROR`, and every check accepts `T_ERROR` silently. So a mistake is reported once, where it happens, and not again by each operator, declaration, assignment or call around it.
 
 ```
-mozzarella a = ("x" + 1) * 2 + 3 - -4;   -> only: improper use of '+': operands are string and int
+mozzarella a = ("x" + 1) * 2 + 3 - -4;   -> only: improper use of '+': operands are dough and mozzarella
 SIZE = "big";                            -> only: cannot assign to constant 'SIZE' ...
 Calzone c = pizza;                       -> only: 'Calzone' is not a declared class
 mozzarella r8 = add(ghost, 1);           -> only: 'ghost' is not declared

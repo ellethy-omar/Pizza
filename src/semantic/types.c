@@ -29,17 +29,17 @@ const char *type_name(Type t)
     switch (t.kind)
     {
     case T_INT:
-        return "int";
+        return "mozzarella";
     case T_FLOAT:
-        return "float";
+        return "ranch";
     case T_BOOL:
-        return "bool";
+        return "oven";
     case T_CHAR:
-        return "char";
+        return "olive";
     case T_STRING:
-        return "string";
+        return "dough";
     case T_VOID:
-        return "void";
+        return "empty";
     case T_CLASS:
         return t.cls ? t.cls : "class"; /* show the class name, e.g. Point */
     case T_ERROR:

@@ -90,6 +90,27 @@ int main(void)
     CHECK(quad_count() == 1, "reset re-enables");
     CHECK(strcmp(printed(), "NEG      a, , t1\n") == 0, "unary quad");
 
+    /* Can the end of a function be reached? */
+    quad_reset();
+    int start = quad_count();
+    char *skip = new_label();
+    quad_emit("FUNC", "f", NULL, NULL);
+    CHECK(quad_end_reachable(start), "empty body: the end is reached");
+    quad_emit("JZ", "a", NULL, skip);
+    quad_emit("RET", "1", NULL, NULL);
+    CHECK(quad_end_reachable(start), "a jump to a label not placed yet leads to the end");
+    quad_emit("LABEL", NULL, NULL, skip);
+    CHECK(quad_end_reachable(start), "RET on one branch only");
+    quad_emit("RET", "2", NULL, NULL);
+    CHECK(!quad_end_reachable(start), "RET on both branches");
+    start = quad_count();
+    char *top = new_label(), *out = new_label();
+    quad_emit("LABEL", NULL, NULL, top);
+    quad_emit("JZ", "true", NULL, out);
+    quad_emit("JMP", NULL, NULL, top);
+    quad_emit("LABEL", NULL, NULL, out);
+    CHECK(!quad_end_reachable(start), "an endless loop never reaches the end");
+
     /* Nothing recorded: nothing printed; NULL file is ignored */
     quad_reset();
     CHECK(printed()[0] == '\0', "empty program prints nothing");

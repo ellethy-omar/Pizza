@@ -26,9 +26,9 @@ int main(void)
     Type point = type_class("Point"), point2 = type_class("Point"), circle = type_class("Circle");
 
     /* type_name */
-    CHECK(strcmp(type_name(i), "int") == 0, "int name");
-    CHECK(strcmp(type_name(f), "float") == 0, "float name");
-    CHECK(strcmp(type_name(s), "string") == 0, "string name");
+    CHECK(strcmp(type_name(i), "mozzarella") == 0, "int name");
+    CHECK(strcmp(type_name(f), "ranch") == 0, "float name");
+    CHECK(strcmp(type_name(s), "dough") == 0, "string name");
     CHECK(strcmp(type_name(point), "Point") == 0, "class name shows the class");
     CHECK(strcmp(type_name(err), "error") == 0, "error name");
 

@@ -4,10 +4,10 @@ Semantic error at line 13, column 15: division by zero
 Semantic error at line 14, column 13: division by zero
 Semantic error at line 15, column 18: division by zero
 Semantic error at line 16, column 22: division by zero
-Semantic error at line 17, column 6: cannot initialize 'g' of type bool with a value of type int
+Semantic error at line 17, column 6: cannot initialize 'g' of type oven with a value of type mozzarella
 Semantic error at line 17, column 12: division by zero
-Semantic error at line 18, column 20: improper use of '/': operands are string and int
-Semantic error at line 19, column 20: improper use of '%': operands are float and int
+Semantic error at line 18, column 20: improper use of '/': operands are dough and mozzarella
+Semantic error at line 19, column 20: improper use of '%': operands are ranch and mozzarella
 Semantic error at line 20, column 10: division by zero
 Semantic error at line 23, column 18: division by zero
 Semantic error at line 24, column 18: modulo by zero

@@ -17,6 +17,7 @@ typedef struct FunctionContext
     int line;
     int col;
     bool has_return;
+    int first_quad; /* where its quadruples start */
     struct FunctionContext *outer; /* the function this one is (wrongly) inside */
 } FunctionContext;
 
@@ -122,6 +123,7 @@ static char *enter_body(Type ret, const char *name, const ParamList *params, int
         else
             s->initialized = true;
     }
+    current.first_quad = quad_count();
     quad_emit("FUNC", current.label, NULL, NULL);
     return current.label;
 }
@@ -173,9 +175,15 @@ char *ctor_begin(const char *name, const ParamList *params, int line, int col)
 
 void func_end(const char *label)
 {
-    if (current.ret.kind != T_VOID && !current.has_return && diag_count(D_SYNTAX) == 0)
-        diag_error(D_SEMANTIC, current.line, current.col, "'%s' must return a value of type %s",
-                   label, type_name(current.ret));
+    /* after a syntax error the body may be incomplete, and has no quadruples */
+    if (current.ret.kind != T_VOID && diag_count(D_SYNTAX) == 0)
+    {
+        if (!current.has_return)
+            diag_error(D_SEMANTIC, current.line, current.col, "'%s' must return a value of type %s",
+                       label, type_name(current.ret));
+        else if (quad_end_reachable(current.first_quad))
+            diag_warning(current.line, current.col, "'%s' may end without a 'voila'", label);
+    }
     quad_emit("ENDFUNC", label, NULL, NULL);
     leave_body();
 }

@@ -1,10 +1,10 @@
 Semantic error at line 2, column 1: 'enough' used outside of a loop or switch
 Semantic error at line 3, column 1: 'skip' used outside of a loop
-Semantic error at line 4, column 8: condition of 'taste' must be bool, not int
-Semantic error at line 5, column 8: condition of 'knead' must be bool, not int
-Semantic error at line 6, column 17: condition of 'until' must be bool, not float
-Semantic error at line 7, column 15: condition of 'slice' must be bool, not int
+Semantic error at line 4, column 8: condition of 'taste' must be oven, not mozzarella
+Semantic error at line 5, column 8: condition of 'knead' must be oven, not mozzarella
+Semantic error at line 6, column 17: condition of 'until' must be oven, not ranch
+Semantic error at line 7, column 15: condition of 'slice' must be oven, not mozzarella
 Semantic error at line 9, column 13: 'skip' used outside of a loop
 Semantic error at line 10, column 10: duplicate case 1
-Semantic error at line 11, column 10: case 'a' is char but the menu tests int
+Semantic error at line 11, column 10: case 'a' is olive but the menu tests mozzarella
 Semantic error at line 13, column 8: 'y' is not declared

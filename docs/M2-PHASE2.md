@@ -97,12 +97,12 @@ Every message is printed as `Semantic error at line L, column C: message`. Each 
 | # | Check (course requirement) | Message | Example | Test file |
 |---|---|---|---|---|
 | 1 | Variable declaration conflict (R4.1) | `'count' is already declared in this scope (line 4)` | `mozzarella count; ranch count = 2.5;` | `m2_redeclare.pz` |
-| 2 | Initializer of the wrong type (R4.2) | `cannot initialize 'ready' of type bool with a value of type int` | `oven ready = 5;` | `m2_init_type.pz` |
+| 2 | Initializer of the wrong type (R4.2) | `cannot initialize 'ready' of type oven with a value of type mozzarella` | `oven ready = 5;` | `m2_init_type.pz` |
 | 3 | Undeclared class used as a type (R4.5; check by M4's `check_class_type`) | `'Banana' is not a declared class` | `Banana b;` | `m2_unknown_class.pz` |
-| 4 | Improper use of a type by an operator (R4.2) | `improper use of '+': operands are string and int`<br>`improper use of '!': operand is int` | `"pizza" + 1`, `!5` | `m2_operand_types.pz` |
+| 4 | Improper use of a type by an operator (R4.2) | `improper use of '+': operands are dough and mozzarella`<br>`improper use of '!': operand is mozzarella` | `"pizza" + 1`, `!5` | `m2_operand_types.pz` |
 | 5 | Assignment to an undeclared name | `'missing' is not declared` | `missing = 1;` | `m2_assign_undeclared.pz` |
 | 6 | Assignment to a constant (extra check) | `cannot assign to constant 'SIZE' (declared with secretSauce at line 4)` | `SIZE = 31;` | `m2_assign_const.pz` |
-| 7 | Assigned value of the wrong type (R4.2) | `cannot assign a value of type float to 'n' of type int` | `n = 2.5;` | `m2_assign_type.pz` |
+| 7 | Assigned value of the wrong type (R4.2) | `cannot assign a value of type ranch to 'n' of type mozzarella` | `n = 2.5;` | `m2_assign_type.pz` |
 | 8 | Variable used before initialization (R4.3) | `'x' is used before it is given a value (declared at line 25)` | `mozzarella x; x = x + 1;` | `m2_use_before_init.pz` |
 | — | One mistake gives one message (see 8.2) | — | `("x" + 1) * 2 + 3` reports only the first `+` | `m2_one_error.pz` |
 
@@ -133,7 +133,7 @@ A value whose error was already reported gets the type `T_ERROR`. Every check ac
 - An undeclared name, an unknown class, or an assignment to a constant gives `T_ERROR`, so the initializer or value is not reported a second time.
 
 ```
-mozzarella a = ("x" + 1) * 2 + 3 - -4;   -> only: improper use of '+': operands are string and int
+mozzarella a = ("x" + 1) * 2 + 3 - -4;   -> only: improper use of '+': operands are dough and mozzarella
 SIZE = "big";                            -> only: cannot assign to constant 'SIZE' ...
 Calzone c = pizza;                       -> only: 'Calzone' is not a declared class
 ```
@@ -174,7 +174,7 @@ These are deliberate choices of a one-pass compiler, stated so the behaviour is 
 |---|---|
 | `TypeKind`, `Type` | The type of a value: `T_INT`, `T_FLOAT`, `T_BOOL`, `T_CHAR`, `T_STRING`, `T_VOID`, `T_CLASS` (with the class name in `Type.cls`), or `T_ERROR` (already reported: matches every type). |
 | `type_make(k)`, `type_class(name)`, `type_error()` | Build a type. |
-| `type_name(t)` | `"int"`, `"float"`, …, or the class name; used in messages and the symbol table. |
+| `type_name(t)` | the word used in a program: `"mozzarella"`, `"ranch"`, …, or the class name; used in messages and the symbol table. |
 | `type_equal(a, b)` | Same kind, and the same class for objects; `T_ERROR` equals anything. |
 | `type_assignable(dst, src)` | May a `src` value be stored in a `dst`? Equal types, or int into float. |
 | `type_is_numeric(t)`, `type_is_error(t)` | Shortcuts for the checks. |

@@ -1,7 +1,7 @@
-Semantic error at line 12, column 6: cannot initialize 'ready' of type bool with a value of type int
-Semantic error at line 13, column 12: cannot initialize 'slices' of type int with a value of type float
-Semantic error at line 14, column 7: cannot initialize 'letter' of type char with a value of type string
-Semantic error at line 15, column 7: cannot initialize 'label' of type string with a value of type char
-Semantic error at line 16, column 12: cannot initialize 'flag' of type int with a value of type bool
-Semantic error at line 17, column 24: cannot initialize 'LIMIT' of type int with a value of type bool
-Semantic error at line 20, column 22: improper use of '+': operands are string and int
+Semantic error at line 12, column 6: cannot initialize 'ready' of type oven with a value of type mozzarella
+Semantic error at line 13, column 12: cannot initialize 'slices' of type mozzarella with a value of type ranch
+Semantic error at line 14, column 7: cannot initialize 'letter' of type olive with a value of type dough
+Semantic error at line 15, column 7: cannot initialize 'label' of type dough with a value of type olive
+Semantic error at line 16, column 12: cannot initialize 'flag' of type mozzarella with a value of type oven
+Semantic error at line 17, column 24: cannot initialize 'LIMIT' of type mozzarella with a value of type oven
+Semantic error at line 20, column 22: improper use of '+': operands are dough and mozzarella

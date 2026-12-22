@@ -21,6 +21,7 @@
 #ifndef QUAD_H
 #define QUAD_H
 
+#include <stdbool.h>
 #include <stdio.h>
 
 /* Record one quadruple. Pass NULL (or "") for an empty field. The strings
@@ -35,6 +36,11 @@ void quad_disable(void);    /* after a syntax error: stop recording quads */
 void quad_print(FILE *out); /* every recorded quad, one per line, in order */
 
 int quad_count(void); /* how many quads were recorded */
+
+/* Can a run that starts at quad number `first` get past the last quad recorded
+ * so far? Follows the jumps and stops at RET. A condition that is the literal
+ * true or false goes one way only; any other may go both ways. */
+bool quad_end_reachable(int first);
 void quad_reset(void); /* forget everything, restart numbering (unit tests) */
 
 #endif /* QUAD_H */

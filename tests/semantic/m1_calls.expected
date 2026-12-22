@@ -2,7 +2,7 @@ Semantic error at line 8, column 32: method 'getX' must be called through an obj
 Semantic error at line 11, column 17: function 'nope' is not declared
 Semantic error at line 12, column 17: function 'add' expects 2 arguments, but 1 was given
 Semantic error at line 13, column 17: function 'add' expects 2 arguments, but 3 were given
-Semantic error at line 14, column 17: argument 1 of function 'add': expected int, got bool
+Semantic error at line 14, column 17: argument 1 of function 'add': expected mozzarella, got oven
 Semantic error at line 15, column 17: 'v' is not a function or method
 Semantic error at line 16, column 17: 'Point' is not a function or method
 Semantic error at line 17, column 17: the call returns no value ('empty') but is used as a value
@@ -10,7 +10,7 @@ Semantic error at line 18, column 21: 'ghost' is not declared
 Semantic error at line 19, column 17: the call returns no value ('empty') but is used as a value
 Semantic error at line 20, column 8: the call returns no value ('empty') but is used as a value
 Semantic error at line 21, column 18: function 'early' is not declared
-Semantic error at line 23, column 1: argument 1 of function 'log': expected string, got int
+Semantic error at line 23, column 1: argument 1 of function 'log': expected dough, got mozzarella
 Semantic error at line 24, column 1: function 'log' expects 1 argument, but 0 were given
 Warning at line 27: 'g' declared but never used
 Semantic error at line 27, column 20: 'add' is not a function or method

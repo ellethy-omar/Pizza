@@ -40,7 +40,7 @@ Type type_class(const char *cls);     /* T_CLASS with that class name */
 Type type_error(void);                /* T_ERROR */
 
 /* Asking about types */
-const char *type_name(Type t);        /* "int", "float", ..., the class name */
+const char *type_name(Type t);        /* as written in a program: "mozzarella", "ranch", ..., the class name */
 bool type_equal(Type a, Type b);      /* same kind (and same class); T_ERROR equals anything */
 bool type_assignable(Type dst, Type src); /* dst = src allowed? int -> float yes; else exact */
 bool type_is_error(Type t);

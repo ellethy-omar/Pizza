@@ -1,11 +1,11 @@
 Semantic error at line 2, column 7: 'one' is already declared in this scope (line 1)
 Semantic error at line 3, column 38: 'a' is already declared in this scope (line 3)
-Semantic error at line 4, column 32: 'wrongType' must return int, not string
+Semantic error at line 4, column 32: 'wrongType' must return mozzarella, not dough
 Semantic error at line 5, column 25: 'noValue' cannot return a value
-Semantic error at line 6, column 29: 'missingValue' must return a value of type int
-Semantic error at line 7, column 12: 'forgotten' must return a value of type int
+Semantic error at line 6, column 29: 'missingValue' must return a value of type mozzarella
+Semantic error at line 7, column 12: 'forgotten' must return a value of type mozzarella
 Semantic error at line 8, column 1: return outside a function
 Semantic error at line 9, column 7: return outside a function
-Semantic error at line 12, column 31: 'Box.size' must return int, not bool
+Semantic error at line 12, column 31: 'Box.size' must return mozzarella, not oven
 Semantic error at line 13, column 10: 'size' is already declared in this scope (line 12)
 Semantic error at line 14, column 19: 'Box.Box' cannot return a value

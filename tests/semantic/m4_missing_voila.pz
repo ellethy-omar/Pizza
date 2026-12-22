@@ -1,0 +1,28 @@
+// M4: a function that has a voila, but not on every path, gets a warning.
+mozzarella ifOnly(mozzarella a) { taste (a > 1) { voila 1; } }
+mozzarella noLastElse(mozzarella a) {
+    taste (a > 1) { voila 1; } otherwise taste (a > 0) { voila 2; }
+}
+mozzarella loopMayNotRun(mozzarella a) { knead (a > 0) { voila a; } }
+mozzarella sliceMayNotRun(mozzarella a) {
+    slice (mozzarella i = 0; i < a; i = i + 1) { voila i; }
+}
+mozzarella leavesLoop(mozzarella a) { knead (hot) { taste (a > 1) { enough; } voila 1; } }
+mozzarella noDefault(mozzarella a) { menu (a) { dish 1: voila 1; dish 2: voila 2; } }
+mozzarella dishLeaves(mozzarella a) { menu (a) { dish 1: enough; houseSpecial: voila 2; } }
+mozzarella neverRuns() { taste (cold) { voila 1; } }
+recipe Box { ranch half(mozzarella a) { taste (a > 1) { voila 0.5; } } }
+
+// no warning: every path ends in a voila, or never ends
+mozzarella both(mozzarella a) { taste (a > 1) { voila 1; } otherwise { voila 2; } }
+mozzarella after(mozzarella a) { taste (a > 1) { voila 1; } voila 2; }
+mozzarella fallsThrough(mozzarella a) { menu (a) { dish 1: dish 2: a = 3; houseSpecial: voila a; } }
+mozzarella endless(mozzarella a) { knead (hot) { a = a + 1; taste (a > 9) { voila a; } } }
+mozzarella skips(mozzarella a) { knead (hot) { a = a + 1; taste (a < 9) { skip; } voila a; } }
+mozzarella stirs(mozzarella a) { stir { voila a; } until (a > 1); }
+mozzarella menuInLoop(mozzarella a) {
+    knead (hot) { menu (a) { dish 1: enough; houseSpecial: voila 2; } a = 2; }
+}
+empty nothing(mozzarella a) { taste (a > 1) { voila; } }
+// one report only: no voila at all is an error
+mozzarella none(mozzarella a) { a = 1; }
