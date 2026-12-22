@@ -1,0 +1,6 @@
+Semantic error at line 26, column 5: 'x' is used before it is given a value (declared at line 25)
+Semantic error at line 28, column 16: 'y' is used before it is given a value (declared at line 27)
+Semantic error at line 30, column 12: 'ready' is used before it is given a value (declared at line 29)
+Warning at line 33: 'w' declared but never used
+Semantic error at line 33, column 15: 'inner' is used before it is given a value (declared at line 32)
+Semantic error at line 36, column 22: 's' is used before it is given a value (declared at line 35)

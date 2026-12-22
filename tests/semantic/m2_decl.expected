@@ -1,9 +1,0 @@
-Warning at line 14: 'count' declared but never used
-Semantic error at line 18, column 12: 'count' is already declared in this scope (line 3)
-Semantic error at line 19, column 6: 'SIZE' is already declared in this scope (line 9)
-Semantic error at line 22, column 6: cannot initialize 'ready' of type bool with a value of type int
-Semantic error at line 23, column 12: cannot initialize 'slices' of type int with a value of type float
-Semantic error at line 24, column 7: cannot initialize 'letter' of type char with a value of type string
-Semantic error at line 25, column 7: cannot initialize 'label' of type string with a value of type char
-Semantic error at line 26, column 24: cannot initialize 'LIMIT' of type int with a value of type bool
-Semantic error at line 29, column 22: improper use of '+': operands are string and int

@@ -1,0 +1,23 @@
+// M2 check 5 (T2.5): assigning to a name that is not declared.
+
+// Correct: declared here, or in an enclosing scope
+mozzarella n;
+n = 1;
+{
+    n = 2;
+    {
+        n = 3;
+    }
+}
+
+// Wrong: one error each
+missing = 1;
+{
+    mozzarella local = 1;
+}
+local = 2;                             // its block is closed
+{
+    inner = 3;                         // never declared anywhere
+}
+later = 4;                             // declared only below: declare before use
+mozzarella later;

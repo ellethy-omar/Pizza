@@ -1,0 +1,23 @@
+// M2 check 7 (T2.5): assigning a value of the wrong type.
+
+// Correct
+mozzarella n;
+ranch f;
+oven ok;
+olive c;
+dough s;
+n = 5;
+f = n;                                 // int -> float is allowed
+f = 2.5 * 2;
+ok = n < 10;
+c = 'x';
+s = "text";
+
+// Wrong: one error each
+n = 2.5;                               // float -> int is not automatic
+ok = 1;
+n = "five";
+f = 'c';
+c = "c";
+s = 'c';
+ok = n + 1;

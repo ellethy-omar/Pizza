@@ -1,5 +1,5 @@
 // M3 valid: the four block shapes, nested bare blocks,
-// and IDENT starting both a declaration (Point p;) and a statement (p = 1;).
+// and IDENT starting both a declaration (Point p;) and a statement (p = q;).
 
 recipe Point { }
 mozzarella a = 0;
@@ -36,5 +36,6 @@ ranch w = 0.0;
 
 {
     Point p;
-    p = 1;
+    Point q;
+    p = q;
 }

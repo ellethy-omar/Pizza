@@ -5,6 +5,7 @@ JZ       t1, , L2
 JMP      , , L3
 LABEL    , , L4
 ADD      i, 1, t2
+ASSIGN   t2, , i
 JMP      , , L1
 LABEL    , , L3
 JMP      , , L4
@@ -18,6 +19,7 @@ JZ       t3, , L6
 JMP      , , L7
 LABEL    , , L8
 SUB      i, 1, t4
+ASSIGN   t4, , i
 JMP      , , L5
 LABEL    , , L7
 ASSIGN   i, , a
