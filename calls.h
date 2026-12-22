@@ -42,4 +42,12 @@ bool check_call_args(const Symbol *callee, const ArgList *args, int line, int co
  * type.kind == T_VOID. */
 ExprAttr emit_call(const char *name, const char *self, const ArgList *args, Type ret);
 
+/* A call used where a value is needed: an operand, an argument, an
+ * initializer, a condition, or the left side of '.'. Hooked into
+ * `postfix : call`; a call statement `f();` does not go through it.
+ * If the call returns T_VOID (an 'empty' function or method), reports one
+ * error at (line, col) and returns a T_ERROR value, so the expression around
+ * it stays quiet. Any other call value is returned unchanged. */
+ExprAttr call_as_value(ExprAttr call, int line, int col);
+
 #endif /* CALLS_H */
