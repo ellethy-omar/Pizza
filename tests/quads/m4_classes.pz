@@ -1,0 +1,10 @@
+recipe Point {
+    mozzarella x;
+    mozzarella y = 7;
+    secretSauce dough NAME = "p";
+    Point(mozzarella a) { }
+    mozzarella zero() { voila 0; }
+    Point self(Point other) { voila other; }
+}
+
+recipe Empty { }

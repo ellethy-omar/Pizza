@@ -1,4 +1,5 @@
-// M2: a class name (IDENT) is a type. Whether the class exists is a Phase II check.
+// M2: a class name (IDENT) is a type.
+recipe Margherita { }
 Margherita m;
 Margherita other = m;
 secretSauce Margherita FAVOURITE = m;

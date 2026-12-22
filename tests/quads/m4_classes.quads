@@ -1,0 +1,14 @@
+CLASS    Point
+SETF     this, y, 7
+SETF     this, NAME, "p"
+FUNC     Point.Point
+ENDFUNC  Point.Point
+FUNC     Point.zero
+RET      0
+ENDFUNC  Point.zero
+FUNC     Point.self
+RET      other
+ENDFUNC  Point.self
+ENDCLASS Point
+CLASS    Empty
+ENDCLASS Empty
