@@ -42,14 +42,22 @@ Syntax error at line 3, column 16: unexpected ';'
 Syntax error at line 4, column 9: unexpected '*'
 Syntax error at line 7, column 12: unexpected ';'
 ==================== Semantic Errors and Warnings ====================
-(none)
+Semantic error at line 7, column 5: 'b' is not declared
 ==================== Symbol Table ====================
 name           kind     type         scope scopekind owner          line  init  used  signature
+a              VAR      mozzarella   1     global    global         2     yes   yes   -
+c              VAR      mozzarella   1     global    global         5     yes   yes   -
 ==================== Summary ====================
-0 lexical, 3 syntax, 0 semantic error(s); 0 warning(s)
+0 lexical, 3 syntax, 1 semantic error(s); 0 warning(s)
 ```
 
+(This is the report of `tests/syntax/m1_three_errors.pz`. The semantic error follows from the first broken line, which should have declared `b`.)
+
 Exit status: **0** no errors (warnings allowed), **1** any lexical, syntax or semantic error, **2** usage or I/O error (bad option, missing file, unwritable `-o` file, or `-o` naming the source file itself).
+
+### 1.2 Web interface
+
+`make gui` starts a local web page at `http://localhost:3000`. The program is typed or picked from the samples, and its tokens, errors, symbol table and quadruples are shown in tabs, stage by stage. The page only runs `./pizza` and displays its report, so it always agrees with the command line.
 
 ## 2. Tools and Technologies Used
 
@@ -60,6 +68,7 @@ Exit status: **0** no errors (warnings allowed), **1** any lexical, syntax or se
 | GCC | C99 or later | Compiles the generated code and the modules |
 | GNU Make | any | `make`, `make test`, `make unit`, `make clean` |
 | Bash | any | Runs `tests/run_tests.sh` |
+| Node.js | any recent version, no packages | Only for the web interface (`make gui`) |
 | Git / GitHub | any | Version control and team collaboration |
 
 On Windows, build inside WSL or with WinFlexBison: `make FLEX=win_flex BISON=win_bison`. The build fails on any grammar conflict (`-Werror=conflicts-sr -Werror=conflicts-rr`).
@@ -76,18 +85,22 @@ The source is split by compiler stage. A folder uses only the ones below it in t
 | `src/ir/` | Intermediate representation: quadruples |
 | `src/common/` | Services every stage uses: diagnostics, memory |
 
+The web interface is separate, in `gui/`; no compiler module depends on it.
+
 Generated files and objects go to `build/`; only the `pizza` executable is written to the project root.
 
 | File | Folder | Owner | Role |
 |---|---|---|---|
 | `lexer.l` | `src/frontend/` | M1 | Tokens, line/column tracking, lexical errors (reported through `diag`) |
-| `parser.y` | `src/frontend/` | M2 (sections 0, A, B), M3 (C), M4 (D); M1 error recovery | Grammar, action rules, syntax error reporting |
+| `parser.y` | `src/frontend/` | M2 (sections 0, A, B), M3 (C), M4 (D); M1 error recovery | Grammar, syntax error recovery and reporting. Almost every action is one call to a module of `src/semantic/` |
 | `diag.h/.c` | `src/common/` | M1 | Records and prints every error and warning, sorted by position |
 | `tokens.h/.c` | `src/frontend/` | M1 | Token names: contract names (`KW_IF`) and display names (`'taste'`) |
 | `symtab.h/.c` | `src/semantic/` | M3 | Symbol table and scopes |
 | `types.h/.c` | `src/semantic/` | M2 | `Type`, type compatibility (`type_assignable`), expression values (`ExprAttr`), argument lists (`ArgList`) |
-| `quad.h/.c` | `src/ir/` | M2 | Records, numbers (`t1`, `L1`) and prints quadruples |
+| `quad.h/.c` | `src/ir/` | M2 | Records, numbers (`t1`, `L1`) and prints quadruples; follows their jumps to see whether the end of a function can be reached (`quad_end_reachable`) |
 | `vars.h/.c` | `src/semantic/` | M2 | Reading a variable: marks it used, checks use before initialization |
+| `expr.h/.c` | `src/semantic/` | M2 | Literals, operators (type checks and quads), variable declarations, assignment |
+| `control.h/.c` | `src/semantic/` | M3 | `taste`, `knead`, `stir`, `slice`, `menu`: condition checks, labels and jumps, the open loops that `enough` and `skip` refer to |
 | `classes.h/.c` | `src/semantic/` | M4 | Functions, classes, objects, constructors, member access, method calls: symbol entries, checks and quads |
 | `calls.h/.c` | `src/semantic/` | M1 | Shared call helpers: argument count and type check (`check_call_args`), `PARAM`/`CALL` quads (`emit_call`), plain function calls (`function_call`); used for functions, methods and constructors |
 | `memoryAllocation.h/.c` | `src/common/` | shared | Checked allocation for every module: `xmalloc`, `xrealloc`, `xstrdup`, growing arrays (`grow_array`) |
@@ -101,7 +114,7 @@ Generated files and objects go to `build/`; only the `pizza` executable is writt
 |---|---|
 | `TypeKind`, `Type` | The type of a value: `T_INT`, `T_FLOAT`, `T_BOOL`, `T_CHAR`, `T_STRING`, `T_VOID`, `T_CLASS` (with the class name in `Type.cls`), or `T_ERROR` (an error already reported: matches every type). |
 | `type_make(k)`, `type_class(name)`, `type_error()` | Build a type. |
-| `type_name(t)` | the word used in a program: `"mozzarella"`, `"ranch"`, …, or the class name; used in messages and the symbol table. |
+| `type_name(t)` | The word used in a program: `"mozzarella"`, `"ranch"`, …, or the class name; used in messages and the symbol table. |
 | `type_equal(a, b)` | Same kind, and the same class for objects; `T_ERROR` equals anything. |
 | `type_assignable(dst, src)` | May a `src` value be stored in a `dst`? Equal types, or int into float. |
 | `ExprAttr` | The value of every expression: `type`, `place` (temporary, name or literal) and `sym` (the variable's symbol when the expression is a plain name). |
@@ -118,6 +131,8 @@ The `%union` in `parser.y` carries these values between rules:
 | `lv` (`LValue`) | `lvalue` |
 | `sym` (`Symbol *`) | symbol-table entries (functions, classes) |
 | `args` (`ArgList *`) | `args`, `args_opt` |
+| `params` (`ParamList *`) | `params`, `params_opt` and the two rules for broken parameter lists |
+| `flabels` (`ForLabels`) | `for_cond`: the labels of a `slice` |
 
 ## 3. Tokens
 
@@ -285,6 +300,17 @@ An operand is a temporary (`t3`), a variable or constant name (`x`), or a litera
 | `oven` (bool) | `true` / `false` | `hot` is written `true`, `cold` is written `false` |
 
 The quadruples use `true`/`false` rather than `hot`/`cold`, just as they use `ADD` rather than `+`: they describe meaning, not spelling.
+
+**Names.** A variable is written with its own name, unless that name would be mixed up with another one. Then its scope id is added, as in `x@2`; `@` cannot appear in a Pizza name, so the result is always unique. This happens when the variable hides one of an enclosing scope, when a function above has a variable of the same name, or when the name is a word of the quadruples themselves (`t1`, `L1`, `true`, `false`). The id is the `scope` column of the symbol table.
+
+```
+mozzarella x = 1;                  ASSIGN   1, , x
+{ mozzarella x = 50;               ASSIGN   50, , x@2         another variable: the outer x
+  x = x + 1; }                     ADD      x@2, 1, t1        keeps its value
+                                   ASSIGN   t1, , x@2
+mozzarella t1 = x + 2;             ADD      x, 2, t2
+                                   ASSIGN   t2, , t1@1        not the temporary t1
+```
 
 ### 4.4 Annotated example: expressions (M2)
 
@@ -465,7 +491,7 @@ The table is printed after the semantic errors, one row per symbol, scope by sco
 |---|---|
 | `name` | the identifier |
 | `kind` | the symbol kind (above) |
-| `type` | `int`, `float`, `bool`, `char`, `string`, `void` or the class name; the return type for functions and methods |
+| `type` | `mozzarella`, `ranch`, `oven`, `olive`, `dough`, `empty` or the class name; the return type for functions and methods |
 | `scope`, `scopekind`, `owner` | the scope the symbol lives in |
 | `line` | line of the declaration |
 | `init` | `yes` once a value is stored (initializer, assignment, `bake`); parameters and attributes count as initialized |
@@ -514,7 +540,7 @@ Scopes with no symbols (the body of `half`, the body of the `slice`) have an id 
 
 ### 5.3 Unused variables
 
-When a scope closes, every `VAR` and `CONST` in it that was never read gets one warning: `Warning at line L: 'name' declared but never used`. Storing a value is not a use: `{ oven spare = hot; }` above is reported. Parameters, functions, classes and members are not reported. Warnings do not change the exit status.
+When a scope closes, every `VAR` and `CONST` in it that was never read gets one warning: `Warning at line L: 'name' declared but never used`. Storing a value is not a use: `{ oven spare = hot; }` above is reported. Parameters, functions, classes and members are not reported. Warnings do not change the exit status. The other warning, a function that may end without a `voila`, is row 41 of section 8.3.
 
 ## 6. Classes and Objects (M4)
 
@@ -584,9 +610,9 @@ Point p = bake Point(1, 2);        NEW      Point, , t7
                                    PARAM    1
                                    PARAM    2
                                    CALL     Point.Point, 3
-                                   ASSIGN   t7, , p
-p.x = 5;                           SETF     p, x, 5
-mozzarella s = p.sum();            PARAM    p                 object first
+                                   ASSIGN   t7, , p@1         p@1: a constructor has a parameter p
+p.x = 5;                           SETF     p@1, x, 5
+mozzarella s = p.sum();            PARAM    p@1               object first
                                    CALL     Point.sum, 1, t8
                                    ASSIGN   t8, , s
 l.from.y = 3;                      GETF     l, from, t10      chain: read l.from, then write .y
@@ -612,6 +638,7 @@ Lexical error at line 2, column 18: illegal character '@'
 Syntax error at line 4, column 7: unexpected identifier 'x', expecting '('
 Semantic error at line 9, column 5: <message>
 Warning at line 2: <message>
+Warning at line 5, column 12: <message>
 ```
 
 The column is left out when it is unknown. Syntax messages are written by `yyreport_syntax_error` (Bison `parse.error custom`) and show what the programmer wrote, not internal token names:
@@ -637,11 +664,11 @@ The parser does not stop at the first error. `error` productions at statement, b
 | A declaration after a statement of its block, or directly in a `dish` | `statementList : statementList misplaced_decl` | nothing is skipped; the name is declared. Message: `declaration of 'x' must be at the beginning of a block, before any statement` |
 | Top level, block, class body: broken declaration or statement | `decl : error ';'` | the next `;` |
 | Top level: stray block or unmatched `}` | `top_item : error '}'` | the next `}` |
-| Inside a block | `block : block_open error '}'` (closes the block's scope) | the block's `}` |
-| Inside a class | `class_def : KW_CLASS IDENT '{' members_opt error '}'` | the class's `}` |
+| Inside a block | `block_rest : error '}'` (`block` then closes the scope) | the block's `}` |
+| Inside a class | `class_rest : members_opt error '}'` | the class's `}` |
 | `taste`, `knead`, `slice`, `menu` headers | `KW_IF '(' error ')'` and the same for the others | the header's `)`; the body is still parsed |
-| The same headers when the `(` is never closed: `knead (x > 3 {` | `KW_WHILE start_while '(' error '{'` and the same for the others | the body's `{`; the body is still parsed |
-| `menu` body (bad `dish` label or case statement) | `KW_SWITCH '(' expr ')' '{' error '}'` | the switch's `}` |
+| The same headers when the `(` is never closed: `knead (x > 3 {` | `KW_WHILE start_while '(' unclosed_open`, where `unclosed_open : error '{'`, and the same for the others | the body's `{`; the body is still parsed |
+| `menu` body (bad `dish` label or case statement) | `switch_stmt : switch_open error '}'` | the switch's `}` |
 | Function, method and constructor parameter lists | `type IDENT '(' error ')'` and `type IDENT '(' error '{'`, both also after `params` | the list's `)`, or the body's `{` if it is never closed; the body is still parsed with the parameters read so far |
 
 Rules that keep the output useful:
@@ -651,7 +678,7 @@ Rules that keep the output useful:
 - **0 grammar conflicts.** Recovery points are placed only where the error token cannot be read two ways; the build enforces this.
 - An error at end of file (for example a block never closed) is reported once, at the position where the file ends, and parsing stops.
 
-Example (`tests/syntax/m1_three_errors.pz`): three broken lines give exactly three errors.
+Example (`tests/syntax/m1_three_errors.pz`): three broken lines give exactly three syntax errors.
 
 ```
 mozzarella b = ;          -> Syntax error at line 3, column 16: unexpected ';'
@@ -661,7 +688,7 @@ a = a + * 2;              -> Syntax error at line 4, column 9: unexpected '*'
 
 ## 8. Semantic Errors
 
-Every message is printed as `Semantic error at line L, column C: message` (warnings: `Warning at line L: message`). Each check has a test in `tests/semantic/`: the file starts with correct lines (no message expected), followed by wrong lines that give exactly one message each.
+Every message is printed as `Semantic error at line L, column C: message` (warnings: `Warning at line L: message`, with the column when it is known). Each check has a test in `tests/semantic/`: the file starts with correct lines (no message expected), followed by wrong lines that give exactly one message each.
 
 **Required checks of the course document, and where each one is covered:**
 
@@ -739,6 +766,8 @@ Every message is printed as `Semantic error at line L, column C: message` (warni
 
 ### 8.5 Type rules (M2)
 
+Messages name types as the program does: `mozzarella` is int, `ranch` float, `oven` bool, `olive` char and `dough` string.
+
 | Operators | Operand types allowed | Result type |
 |---|---|---|
 | `+` `-` `*` `/` | int or float, in any mix | float if either operand is float, else int |
@@ -768,10 +797,13 @@ A comparison or logical operator always gives `bool`, even after an error, becau
 
 1. **"Used before initialization" follows program text order, not run order.** A variable counts as having a value once an initializer or an assignment to it appears *above* the read, whichever branch or loop that assignment is in. Each variable is reported once, at its first uninitialized read. Constants and parameters always have a value.
 2. **Objects are not checked for use before initialization**; only plain variables are.
-3. **Variables with the same name stay apart in the quadruples.** A variable that hides one of an enclosing scope is written with its scope id, e.g. `x@2`, so using it never changes the outer one. This covers blocks, `slice` headers and bodies, parameters and locals. A variable declared outside the functions also gets its scope id when a function above it has a variable of the same name. So does a variable named like a word of the quadruples themselves: `t1`, `L1`, `true`, `false`. Every other variable keeps its plain name; the id is the `scope` column of the symbol table.
+3. **Variables with the same name stay apart in the quadruples**, through the scope id described in section 4.3. A name may therefore be declared again in any inner scope, also the variable of a `slice` in its own body, without changing the outer one.
 4. **Assignment is a statement, not an expression.** `a = b = c;` is a syntax error.
 5. **Relational chains are type errors.** `a < b < c` parses as `(a < b) < c` and is rejected because a bool is compared with a number.
 6. **Declare before use** for variables, functions and classes. A function's symbol is entered before its body, so recursion works; calling a function declared further down is reported as undeclared.
+7. **A missing `voila` is a warning, not an error, when the function has one on some path.** Values are not computed at compile time, so `taste (a > 1) { ... } otherwise taste (a <= 1) { ... }` gets the warning although it covers every case.
+8. **Both sides of `&&` and `||` are always evaluated.** They are ordinary operators (`AND`, `OR`), so `cold && f()` still calls `f`.
+9. **Arguments are passed by name.** `PARAM x` reads `x` when it runs, so a call later in the same argument list that changes `x` affects it: in `add(x, bump())` the first argument is the value of `x` after `bump()`.
 
 ## 9. Testing
 
@@ -796,17 +828,23 @@ Each member wrote the tests for their own part: `m1_*` (calls, recovery, stress)
 
 | Suite | Passed |
 |---|---|
-| unit: `test_diag` / `test_symtab` / `test_types` / `test_quad` / `test_calls` | 12 / 44 / 31 / 13 / 36 |
+| unit: `test_diag` / `test_symtab` / `test_types` / `test_quad` / `test_calls` | 12 / 44 / 31 / 18 / 36 |
 | lexer | 48 |
-| valid | 27 |
+| valid | 28 |
 | invalid | 38 |
-| syntax | 19 |
-| semantic | 18 |
-| quads | 14 |
-| cli | 10 |
-| **Total (suites)** | **174 passed, 0 failed** |
+| syntax | 20 |
+| semantic | 20 |
+| quads | 16 |
+| cli | 16 |
+| **Total (suites)** | **186 passed, 0 failed** |
 
-**Robustness.** The compiler was also built with AddressSanitizer and UndefinedBehaviorSanitizer and run on extreme inputs: empty files, CRLF line endings, NUL bytes, random binary data, non-ASCII text, 300 nested blocks, 500 nested parentheses, 200 nested calls, a 5000-term expression, a function with 100 parameters, 1000 syntax errors and 1000 semantic errors in one file. It was then run on 3000 randomly mutated copies of the test programs (bytes deleted, tokens inserted, lines shuffled, punctuation swapped, files joined). No run crashed, hung, or produced a sanitizer report. The `m1_stress_*` files in `tests/valid/` keep the deepest cases in the regular suite.
+**Robustness.** The compiler was also built with AddressSanitizer and UndefinedBehaviorSanitizer and tested outside the regular suite:
+
+- **Extreme inputs:** empty files, CRLF line endings, NUL bytes, non-ASCII text, 1000 nested loops, 5000 nested parentheses, 5000 parameters, a menu with 5000 dishes, and 40,000 errors in one file.
+- **Broken programs:** 15,363 random mutations of the test programs (tokens deleted, inserted, swapped and repeated, files cut and joined) in the last run. No run crashed, hung or produced a sanitizer report.
+- **Correct quadruples:** random valid programs (integer arithmetic, functions, loops, menus, and names reused in many scopes) were compiled, their quadruples executed by a small interpreter, and the results compared with the expected values. All 4,232 programs of the last run gave the right result. Classes are covered by the regular suites only.
+
+Nested loops and menu cases have no fixed limit. Nesting is limited only by Bison's parser stack, at about 10,000 levels; beyond that the error is `memory exhausted`, with its position. The `m1_stress_*` and `m3_stress_*` files in `tests/valid/` keep the deep cases in the regular suite.
 
 ## 10. Changes Since Phase I
 
@@ -816,3 +854,4 @@ Each member wrote the tests for their own part: `m1_*` (calls, recovery, stress)
 - The Phase I document's test count (93) was stale; the Phase I suite had 113 tests when Phase II started.
 - Action rules now build the symbol table (section 5), run the semantic checks (section 8) and emit quadruples (section 4) while parsing. Small marker rules (for example `block_open : '{'`, which opens a scope) were added for one-pass translation; they accept exactly the same programs, and the grammar still has 0 conflicts.
 - A bad literal (malformed or out-of-range number, unterminated or invalid string or character literal) is still passed to the parser as a literal, so it gives one lexical error and no extra syntax error (section 3.8).
+- A web interface shows every stage of the compiler (section 1.2).

@@ -10,13 +10,15 @@ One-pass compiler for the Pizza language (Flex + Bison + C): source → symbol t
 src/main.c            driver: options, report, exit status
 src/frontend/         source text -> grammar rules
   lexer.l             tokens, line/column tracking, lexical errors
-  parser.y            grammar + actions: sections 0/A/B (M2), C control flow (M3), D functions/classes (M4);
+  parser.y            grammar; actions are one-line calls into semantic/: sections 0/A/B (M2), C control flow (M3), D functions/classes (M4);
                       yyparse() at its end feeds the tokens (push parser) and adds a missing ';'
   tokens.*            token names for messages and --tokens
 src/semantic/         meaning
   symtab.*            symbol table and scopes
   types.*             Type, ExprAttr, ArgList, type rules
   vars.*              reading a variable: used flag, use before initialization
+  expr.*              literals, operators, variable declarations, assignment
+  control.*           taste/knead/stir/slice/menu: labels, jumps, open loops, enough/skip
   calls.*             argument checks, PARAM/CALL quads, plain calls
   classes.*           functions, classes, objects, member access, method calls
 src/ir/quad.*         quadruples, temporaries, labels

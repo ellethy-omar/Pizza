@@ -13,98 +13,45 @@
  * ====================================================================== */
 
 %{
-// Plain C, copied unchanged to the top of the generated C file. Includes, prototypes.
-
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include "symtab.h"
-#include "quad.h"
+#include "calls.h"
+#include "control.h"
 #include "diag.h"
-#include "memoryAllocation.h"
+#include "expr.h"
+#include "quad.h"
 #include "tokens.h"
-#include "calls.h"    /* M1 (T1.9): call checks and quads */
 
 int  yylex(void);
 void yyerror(const char *msg);
 
-/* Stack of the loops we are currently inside, innermost on top.
- * enough (break) and skip (continue) read the top entry. */
-typedef struct {
-    char *end;    /* where enough jumps: leaves the loop   */
-    char *next;   /* where skip jumps: starts the next round */
-    int first_case; /* switch only: where its cases start in case_list */
-    char *subject;     /* switch only: place of the tested expression */
-    Type subject_type; /* switch only: its type */
-} LoopLabels;
+/* A location as the two arguments every check takes: f(x, AT(@1)) */
+#define AT(loc) (loc).first_line, (loc).first_column
 
-static LoopLabels *loop_stack = NULL; /* growing array */
-static int loop_count = 0;
-static int loop_capacity = 0;
-
-static void loop_push(char *end, char *next)
+/* A declaration after a statement of its block, or directly in a dish. It is a
+ * syntax error (blocks start with their declarations), but the name was
+ * declared, so its uses give no further errors. */
+static void misplaced_declaration(const char *name, int line, int col)
 {
-    loop_stack = grow_array(loop_stack, loop_count, &loop_capacity, 16, sizeof *loop_stack);
-    loop_stack[loop_count].end = end;
-    loop_stack[loop_count].next = next;
-    loop_count++;
+    quad_disable();
+    if (!diag_has(D_SYNTAX, line))   /* one report per line */
+        diag_error(D_SYNTAX, line, col,
+                   "declaration of '%s' must be at the beginning of a block, before any statement",
+                   name);
 }
 
-static void loop_pop(void)
+/* A function or class inside a block or a class. It is parsed as usual, so
+ * its body and the code after it give no further errors. label is what
+ * func_begin() returned ("Pizza.price") or the name of the class. */
+static void misplaced_definition(const char *what, const char *label, const char *where,
+                                 int line, int col)
 {
-    if (loop_count > 0)
-        loop_count--;
+    const char *dot = strrchr(label, '.');
+    quad_disable();
+    if (!diag_has(D_SYNTAX, line))   /* one report per line */
+        diag_error(D_SYNTAX, line, col, "%s '%s' cannot be declared inside %s",
+                   what, dot ? dot + 1 : label, where);
 }
-
-/* The cases of the switch being parsed, in source order.
- * Read at the end of the switch to write the comparisons. */
-typedef struct {
-    char *value;   /* the case value as text, e.g. "1" */
-    char *label;   /* where that case's body starts    */
-} CaseEntry;
-
-static CaseEntry *case_list = NULL; /* growing array */
-static int case_count = 0;
-static int case_capacity = 0;
-
-static void case_add(char *value, char *label)
-{
-    case_list = grow_array(case_list, case_count, &case_capacity, 32, sizeof *case_list);
-    case_list[case_count].value = value;
-    case_list[case_count].label = label;
-    case_count++;
-}
-
-/* The comparisons at the bottom of a switch: for each saved case,
- * "if the subject equals its value, jump to its body". */
-static void emit_case_tests(void)
-{
-    for (int i = loop_stack[loop_count - 1].first_case; i < case_count; i++) {
-        char *t = new_temp();
-        quad_emit("EQ", loop_stack[loop_count - 1].subject, case_list[i].value, t);
-        quad_emit("JNZ", t, NULL, case_list[i].label);
-    }
-}
-
-/* Opens a switch whose subject could not be parsed: its cases are still
- * checked against each other, but not against a type. */
-static void switch_push_unknown(void)
-{
-    loop_push(new_label(), loop_count == 0 ? NULL : loop_stack[loop_count - 1].next);
-    loop_stack[loop_count - 1].first_case = case_count;
-    loop_stack[loop_count - 1].subject = "?";
-    loop_stack[loop_count - 1].subject_type = type_error();
-}
-
-/* Conditions of if, while, until and for must be bool (R4.2). An operand of
- * type T_ERROR was already reported, so it causes no second message. */
-static void check_condition(ExprAttr cond, const char *what, int line, int col)
-{
-    if (!type_is_error(cond.type) && cond.type.kind != T_BOOL)
-        diag_error(D_SEMANTIC, line, col, "condition of '%s' must be %s, not %s",
-                   what, type_name(type_make(T_BOOL)), type_name(cond.type));
-}
-
 %}
 
 %locations
@@ -119,12 +66,7 @@ int yyparse(void);   /* 0 = done (maybe after recovery), else aborted */
 #include "types.h"
 #include "symtab.h"
 #include "classes.h"
-
-typedef struct {
-    char *step;   /* where the step starts */
-    char *body;   /* where the body starts */
-    char *end;    /* the loop's exit       */
-} ForLabels;
+#include "control.h"
 }
 
 %union {
@@ -172,12 +114,9 @@ typedef struct {
 %type <flabels> for_cond
 %type <ex>   case_const
 
-
 /* Multi-character operators. Single characters are returned as themselves:
  *   + - * / % < > ! = ( ) { } ; , : .                                     */
 %token EQ NE LE GE AND OR
-
-
 
 /* ======================== END OF SECTION 0 (M1) ======================== */
 
@@ -195,300 +134,6 @@ typedef struct {
  * which can add a missing ';'. */
 %define api.push-pull push
 
-/* M2 helpers for section B actions (T2.1/T2.4). */
-%code {
-/* Text of a literal as it appears in a quad (its "place"). */
-static char *lit_int(long long v)
-{
-    char buf[32];
-    snprintf(buf, sizeof buf, "%lld", v);
-    return xstrdup(buf);
-}
-
-/* Shortest text that reads back as the same double, always with a '.'
- * so it cannot be mistaken for an int: 2.5, 0.1, 3.0 */
-static char *lit_float(double v)
-{
-    char buf[48];
-    for (int prec = 1; prec <= 17; prec++)
-    {
-        snprintf(buf, sizeof buf, "%.*g", prec, v);
-        if (strtod(buf, NULL) == v)
-            break;
-    }
-    if (!strpbrk(buf, ".eEn")) /* n: inf/nan */
-        strcat(buf, ".0");
-    return xstrdup(buf);
-}
-
-/* 'a', '\n', '\'' ... (the escapes the lexer accepts) */
-static char *lit_char(long long c)
-{
-    char buf[16];
-    switch (c)
-    {
-    case '\n': return xstrdup("'\\n'");
-    case '\t': return xstrdup("'\\t'");
-    case '\r': return xstrdup("'\\r'");
-    case '\0': return xstrdup("'\\0'");
-    case '\\': return xstrdup("'\\\\'");
-    case '\'': return xstrdup("'\\''");
-    }
-    if (c >= 32 && c < 127)
-        snprintf(buf, sizeof buf, "'%c'", (int)c);
-    else
-        snprintf(buf, sizeof buf, "'\\x%02llX'", c & 0xFF);
-    return xstrdup(buf);
-}
-
-/* "text" with its escapes kept as written */
-static char *lit_string(const char *s)
-{
-    size_t n = strlen(s);
-    char *out = xmalloc(n + 3);
-    out[0] = '"';
-    memcpy(out + 1, s, n);
-    out[n + 1] = '"';
-    out[n + 2] = '\0';
-    return out;
-}
-
-/* ---- Expressions (T2.4) ----------------------------------------------
- * Every operator checks its operand types, reports "improper usage" (R4.2)
- * at the operator, and emits one quad into a new temp, e.g. ADD a, b, t1.
- *
- * One mistake, one message: an operand of type T_ERROR was already
- * reported, so it never causes a second message. A comparison or a logical
- * operator always gives bool (its type does not depend on the operands), so
- * the expression around it can still be checked; a bad arithmetic
- * operation gives T_ERROR. The quad is emitted even after an error; main.c
- * prints quads only for programs without lexical or syntax errors. */
-
-typedef enum
-{
-    OP_ARITH,    /* + - * /   int/float -> int or float      */
-    OP_MOD,      /* %         int, int -> int                */
-    OP_RELATION, /* < > <= >= numbers or chars -> bool       */
-    OP_EQUALITY, /* == !=     numbers or the same type -> bool */
-    OP_LOGIC     /* && ||     bool, bool -> bool             */
-} OpKind;
-
-static bool is_kind(Type t, TypeKind k) { return t.kind == k; }
-
-/* A literal's place is its text, and lit_int/lit_float write every zero
- * (0, 00, 0.000) in one of these two ways. */
-static bool is_zero_literal(const char *place)
-{
-    return strcmp(place, "0") == 0 || strcmp(place, "0.0") == 0;
-}
-
-/* A literal zero, with any number of minus signs: 0, -0, -(-0.0) */
-static bool is_zero(ExprAttr e)
-{
-    return e.negated_zero || is_zero_literal(e.place);
-}
-
-/* Extra check: `x / 0`, `x % -0`. Only a literal zero is caught, since values
- * are not computed at compile time. Skipped after a lexical error, because
- * the lexer hands over a bad number as a placeholder 0. */
-static void check_zero_divisor(char op, ExprAttr divisor, YYLTYPE at)
-{
-    if ((op == '/' || op == '%') && is_zero(divisor) && diag_count(D_LEXICAL) == 0)
-        diag_error(D_SEMANTIC, at.first_line, at.first_column, "%s by zero",
-                   op == '/' ? "division" : "modulo");
-}
-
-static ExprAttr binary_op(const char *quad, const char *text, OpKind kind,
-                          ExprAttr a, ExprAttr b, YYLTYPE at)
-{
-    Type x = a.type, y = b.type;
-    bool numeric = type_is_numeric(x) && type_is_numeric(y);
-    bool ok = false;
-    Type result = type_make(T_BOOL);
-
-    switch (kind)
-    {
-    case OP_ARITH:
-        ok = numeric;
-        result = !ok ? type_error()
-                     : type_make(is_kind(x, T_FLOAT) || is_kind(y, T_FLOAT) ? T_FLOAT : T_INT);
-        break;
-    case OP_MOD:
-        ok = is_kind(x, T_INT) && is_kind(y, T_INT);
-        result = ok ? type_make(T_INT) : type_error();
-        break;
-    case OP_RELATION:
-        ok = numeric || (is_kind(x, T_CHAR) && is_kind(y, T_CHAR));
-        break;
-    case OP_EQUALITY:
-        ok = numeric || (type_equal(x, y) && !is_kind(x, T_VOID));
-        break;
-    case OP_LOGIC:
-        ok = is_kind(x, T_BOOL) && is_kind(y, T_BOOL);
-        break;
-    }
-
-    if (type_is_error(x) || type_is_error(y))
-    {
-        ok = true; /* already reported */
-        if (kind == OP_ARITH || kind == OP_MOD)
-            result = type_error(); /* int or float? unknown */
-    }
-    if (!ok)
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "improper use of '%s': operands are %s and %s",
-                   text, type_name(x), type_name(y));
-    else if (!type_is_error(result))
-        check_zero_divisor(text[0], b, at);
-
-    char *t = new_temp();
-    quad_emit(quad, a.place, b.place, t);
-    return expr_attr(result, t);
-}
-
-/* Unary '-' (NEG: int/float, keeps the type) and '!' (NOT: bool -> bool). */
-static ExprAttr unary_op(const char *quad, const char *text, ExprAttr a, YYLTYPE at)
-{
-    bool is_not = text[0] == '!';
-    bool ok = is_not ? is_kind(a.type, T_BOOL) : type_is_numeric(a.type);
-    Type result = is_not ? type_make(T_BOOL) : a.type;
-
-    if (type_is_error(a.type))
-        ok = true; /* already reported; '-' keeps T_ERROR, '!' gives bool */
-    else if (!ok)
-    {
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "improper use of '%s': operand is %s", text, type_name(a.type));
-        if (!is_not)
-            result = type_error();
-    }
-
-    char *t = new_temp();
-    quad_emit(quad, a.place, NULL, t);
-    ExprAttr value = expr_attr(result, t);
-    value.negated_zero = !is_not && is_zero(a);
-    return value;
-}
-
-/* ---- Declarations (T2.3) ---------------------------------------------
- * Adds the name to the current scope: SYM_CONST for secretSauce, SYM_OBJECT
- * for a class type, SYM_VAR otherwise. Reports a redeclaration in the same
- * scope (R4.1). With an initializer: checks the type (int -> float is the
- * only conversion), emits ASSIGN value, , name and marks it initialized.
- * `at` is the position of the declared name.
- *
- * Done elsewhere by M4: an unknown class type (Banana b;) is reported by
- * check_class_type in `type : IDENT`, which gives T_ERROR so the initializer
- * adds no second message; declarations inside a class body go through
- * attr_declare (SYM_ATTR) instead of this function. */
-static void declare(Type t, const char *name, YYLTYPE at, bool is_const,
-                    const ExprAttr *init)
-{
-    SymKind kind = is_const ? SYM_CONST : (t.kind == T_CLASS ? SYM_OBJECT : SYM_VAR);
-    Symbol *s = sym_insert(name, kind, t, at.first_line);
-
-    if (s == NULL)
-    {
-        Symbol *old = sym_lookup_local(name);
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "'%s' is already declared in this scope (line %d)",
-                   name, old ? old->line : 0);
-    }
-
-    if (init == NULL)
-        return;
-
-    if (!type_assignable(t, init->type))
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "cannot initialize '%s' of type %s with a value of type %s",
-                   name, type_name(t), type_name(init->type));
-    quad_emit("ASSIGN", init->place, NULL, s != NULL ? s->place : name);
-    if (s != NULL)
-        s->initialized = true;
-}
-
-/* ---- Assignment (T2.5) -----------------------------------------------
- * lvalue : IDENT. The name must be declared (nearest scope outward) and
- * must be something that holds a value; a secretSauce constant cannot be
- * assigned. Each problem is reported once, at the name, and the LValue
- * gets T_ERROR so the assignment adds no second message. */
-static LValue lvalue_name(char *name, YYLTYPE at)
-{
-    LValue lv = {type_error(), name, NULL, NULL};
-    Symbol *s = sym_lookup(name);
-
-    if (s == NULL)
-    {
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "'%s' is not declared", name);
-        return lv;
-    }
-    lv.sym = s;
-    switch (s->kind)
-    {
-    case SYM_VAR:
-    case SYM_PARAM:
-    case SYM_OBJECT:
-    case SYM_ATTR: /* a plain attribute name inside a method (M4) */
-        lv.type = s->type;
-        break;
-    case SYM_CONST:
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "cannot assign to constant '%s' (declared with secretSauce at line %d)",
-                   name, s->line);
-        break;
-    default: /* function, class, method, constructor */
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "cannot assign to '%s': it is not a variable", name);
-        break;
-    }
-    return lv;
-}
-
-/* A declaration after a statement of its block, or directly in a dish. It is a
- * syntax error (blocks start with their declarations), but the name was
- * declared, so its uses give no further errors. */
-static void misplaced_declaration(const char *name, YYLTYPE at)
-{
-    quad_disable();
-    if (!diag_has(D_SYNTAX, at.first_line))   /* one report per line */
-        diag_error(D_SYNTAX, at.first_line, at.first_column,
-                   "declaration of '%s' must be at the beginning of a block, before any statement",
-                   name);
-}
-
-/* A function or class inside a block or a class. It is parsed as usual, so
- * its body and the code after it give no further errors. label is what
- * func_begin() returned ("Pizza.price") or the name of the class. */
-static void misplaced_definition(const char *what, const char *label, const char *where, YYLTYPE at)
-{
-    const char *dot = strrchr(label, '.');
-    quad_disable();
-    if (!diag_has(D_SYNTAX, at.first_line))   /* one report per line */
-        diag_error(D_SYNTAX, at.first_line, at.first_column, "%s '%s' cannot be declared inside %s",
-                   what, dot ? dot + 1 : label, where);
-}
-
-/* lvalue '=' expr: type check (int -> float only), then
- * ASSIGN value, , name   or, for a member,   SETF object, attr, value.
- * The target counts as initialized afterwards. `at` is the '=' position. */
-static void assign(LValue lv, ExprAttr value, YYLTYPE at)
-{
-    if (!type_assignable(lv.type, value.type))
-        diag_error(D_SEMANTIC, at.first_line, at.first_column,
-                   "cannot assign a value of type %s to '%s' of type %s",
-                   type_name(value.type), lv.name, type_name(lv.type));
-
-    if (lv.object != NULL)
-        quad_emit("SETF", lv.object, lv.name, value.place);
-    else
-        quad_emit("ASSIGN", value.place, NULL, lv.sym != NULL ? lv.sym->place : lv.name);
-
-    if (lv.sym != NULL)
-        lv.sym->initialized = true;
-}
-}
-
 %left  OR
 %left  AND
 %left  EQ NE
@@ -497,27 +142,26 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
 %left  '*' '/' '%'
 %precedence UMINUS '!'
 
+/* Runs when error recovery throws one of these away half-way. */
 %destructor { func_abandon(); } func_head ctor_head open_func_head open_ctor_head
-%destructor { loop_pop(); } start_repeat /* e.g. a broken until (...) */
+%destructor { loop_abandon(); } start_repeat /* e.g. a broken until (...) */
 %destructor { class_abandon(); } class_head
 
 %start program
 
-// RULES BEGIN HERE
-
 %%
 
-    /* ======================================================================
-    * SECTION A: CORE (owner: M2)
-    * program top_item type prim_type decl
-    * ====================================================================== */
+/* ======================================================================
+ * SECTION A: CORE (owner: M2)
+ * program top_item type prim_type var_decl decl
+ * ====================================================================== */
 
-    program
+program
     : %empty
     | program top_item
     ;
 
-    top_item
+top_item
     : decl
     | statement
     | func_def
@@ -525,84 +169,90 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | error '}' { yyerrok; } /* M1 (T1.2): stray block or unmatched '}' at top level */
     ;
 
-    type
+type
     : prim_type { $$ = $1; }
-    | IDENT { $$ = check_class_type($1, @1.first_line, @1.first_column); } /* class name: Point p; */
+    | IDENT     { $$ = check_class_type($1, AT(@1)); } /* class name: Point p; */
     ;
 
-    prim_type
-    : KW_INT { $$ = type_make(T_INT); }
-    | KW_FLOAT { $$ = type_make(T_FLOAT); }
-    | KW_BOOL { $$ = type_make(T_BOOL); }
-    | KW_CHAR { $$ = type_make(T_CHAR); }
+prim_type
+    : KW_INT    { $$ = type_make(T_INT); }
+    | KW_FLOAT  { $$ = type_make(T_FLOAT); }
+    | KW_BOOL   { $$ = type_make(T_BOOL); }
+    | KW_CHAR   { $$ = type_make(T_CHAR); }
     | KW_STRING { $$ = type_make(T_STRING); }
     ;
 
-    var_decl /* its value is the declared name */
-    : type IDENT ';' { declare($1, $2, @2, false, NULL); $$ = $2; }
-    | type IDENT '=' expr ';' { declare($1, $2, @2, false, &$4); $$ = $2; }
-    | KW_CONST type IDENT '=' expr ';' { declare($2, $3, @3, true, &$5); $$ = $3; } /* constants need an initializer */
+var_decl /* its value is the declared name */
+    : type IDENT ';'
+        { declare_variable($1, $2, false, NULL, AT(@2)); $$ = $2; }
+    | type IDENT '=' expr ';'
+        { declare_variable($1, $2, false, &$4, AT(@2)); $$ = $2; }
+    | KW_CONST type IDENT '=' expr ';' /* constants need an initializer */
+        { declare_variable($2, $3, true, &$5, AT(@3)); $$ = $3; }
     ;
 
-    decl
+decl
     : var_decl
     | error ';' { yyerrok; } /* M1 (T1.2): skip a broken declaration or statement */
     ;
 
-    /* ======================================================================
-    * SECTION B: EXPRESSIONS (owner: M2)
-    * expr literal assignment lvalue
-    * ====================================================================== */
+/* ======================================================================
+ * SECTION B: EXPRESSIONS (owner: M2)
+ * expr literal assignment lvalue
+ * ====================================================================== */
 
-    /* Each operator: type check + one quad into a new temp (helpers above).
-    * @2 / @1 is the operator's position, used in error messages. */
-    expr
-    : expr OR expr { $$ = binary_op("OR", "||", OP_LOGIC, $1, $3, @2); }
-    | expr AND expr { $$ = binary_op("AND", "&&", OP_LOGIC, $1, $3, @2); }
-    | expr EQ expr { $$ = binary_op("EQ", "==", OP_EQUALITY, $1, $3, @2); }
-    | expr NE expr { $$ = binary_op("NE", "!=", OP_EQUALITY, $1, $3, @2); }
-    | expr '<' expr { $$ = binary_op("LT", "<", OP_RELATION, $1, $3, @2); }
-    | expr '>' expr { $$ = binary_op("GT", ">", OP_RELATION, $1, $3, @2); }
-    | expr LE expr { $$ = binary_op("LE", "<=", OP_RELATION, $1, $3, @2); }
-    | expr GE expr { $$ = binary_op("GE", ">=", OP_RELATION, $1, $3, @2); }
-    | expr '+' expr { $$ = binary_op("ADD", "+", OP_ARITH, $1, $3, @2); }
-    | expr '-' expr { $$ = binary_op("SUB", "-", OP_ARITH, $1, $3, @2); }
-    | expr '*' expr { $$ = binary_op("MUL", "*", OP_ARITH, $1, $3, @2); }
-    | expr '/' expr { $$ = binary_op("DIV", "/", OP_ARITH, $1, $3, @2); }
-    | expr '%' expr { $$ = binary_op("MOD", "%", OP_MOD, $1, $3, @2); }
-    | '-' expr %prec UMINUS { $$ = unary_op("NEG", "-", $2, @1); }
-    | '!' expr { $$ = unary_op("NOT", "!", $2, @1); }
-    | literal { $$ = $1; }
-    | postfix { $$ = $1; }
+/* Each operator: type check + one quad into a new temp (expr.h). The
+ * operator's position is used in error messages. */
+expr
+    : expr OR  expr { $$ = binary_op("OR",  "||", OP_LOGIC,    $1, $3, AT(@2)); }
+    | expr AND expr { $$ = binary_op("AND", "&&", OP_LOGIC,    $1, $3, AT(@2)); }
+    | expr EQ  expr { $$ = binary_op("EQ",  "==", OP_EQUALITY, $1, $3, AT(@2)); }
+    | expr NE  expr { $$ = binary_op("NE",  "!=", OP_EQUALITY, $1, $3, AT(@2)); }
+    | expr '<' expr { $$ = binary_op("LT",  "<",  OP_RELATION, $1, $3, AT(@2)); }
+    | expr '>' expr { $$ = binary_op("GT",  ">",  OP_RELATION, $1, $3, AT(@2)); }
+    | expr LE  expr { $$ = binary_op("LE",  "<=", OP_RELATION, $1, $3, AT(@2)); }
+    | expr GE  expr { $$ = binary_op("GE",  ">=", OP_RELATION, $1, $3, AT(@2)); }
+    | expr '+' expr { $$ = binary_op("ADD", "+",  OP_ARITH,    $1, $3, AT(@2)); }
+    | expr '-' expr { $$ = binary_op("SUB", "-",  OP_ARITH,    $1, $3, AT(@2)); }
+    | expr '*' expr { $$ = binary_op("MUL", "*",  OP_ARITH,    $1, $3, AT(@2)); }
+    | expr '/' expr { $$ = binary_op("DIV", "/",  OP_ARITH,    $1, $3, AT(@2)); }
+    | expr '%' expr { $$ = binary_op("MOD", "%",  OP_MOD,      $1, $3, AT(@2)); }
+    | '-' expr %prec UMINUS { $$ = unary_op("NEG", "-", $2, AT(@1)); }
+    | '!' expr      { $$ = unary_op("NOT", "!", $2, AT(@1)); }
+    | literal       { $$ = $1; }
+    | postfix       { $$ = $1; }
     ;
 
-    /* A literal needs no quad: its place is its own text, e.g. ASSIGN 5, , x */
-    literal
-    : INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int($1)); }
-    | FLOAT_LIT { $$ = expr_attr(type_make(T_FLOAT), lit_float($1)); }
-    | CHAR_LIT { $$ = expr_attr(type_make(T_CHAR), lit_char($1)); }
-    | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT { $$ = expr_attr(type_make(T_BOOL), xstrdup($1 ? "true" : "false")); }
+literal
+    : INT_LIT    { $$ = literal_int($1); }
+    | FLOAT_LIT  { $$ = literal_float($1); }
+    | CHAR_LIT   { $$ = literal_char($1); }
+    | STRING_LIT { $$ = literal_string($1); }
+    | BOOL_LIT   { $$ = literal_bool($1); }
     ;
 
-    /* No ';' here: M3's for_stmt reuses assignment as the loop step. */
-    assignment
-    : lvalue '=' expr { assign($1, $3, @2); }
-    | postfix '.' IDENT '=' expr
-        { member_assign($1, $3, $5, @3.first_line, @3.first_column); }
+/* No ';' here: M3's for_stmt reuses assignment as the loop step. */
+assignment
+    : lvalue '=' expr            { assign($1, $3, AT(@2)); }
+    | postfix '.' IDENT '=' expr { member_assign($1, $3, $5, AT(@3)); }
     ;
 
-    lvalue
-    : IDENT { $$ = lvalue_name($1, @1); }
+lvalue
+    : IDENT { $$ = lvalue_name($1, AT(@1)); }
     ;
 
-    /* ======================================================================
-    * SECTION C: CONTROL FLOW AND BLOCKS (owner: M3)
-    * statement block decls stmts if_stmt while_stmt repeat_stmt for_stmt
-    * for_init switch_stmt cases case case_const case_body default_opt
-    * ====================================================================== */
+/* ======================================================================
+ * SECTION C: CONTROL FLOW AND BLOCKS (owner: M3)
+ * The labels, jumps and checks are in control.h.
+ *
+ * In every header, two extra rules recover from a mistake (M1, T1.2):
+ *   '(' error ')'       a bad condition: skip to the ')'
+ *   '(' unclosed_open   a missing ')': skip to the '{' of the body
+ * Quadruples are off after a syntax error, so these only keep the scopes and
+ * the open loops right for the body.
+ * ====================================================================== */
 
-    statement
+statement
     : assignment ';'
     | call ';'
     | if_stmt
@@ -611,613 +261,424 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     | for_stmt
     | switch_stmt
     | block
-    | KW_BREAK ';'
+    | KW_BREAK ';'       { loop_break(AT(@1)); }
+    | KW_CONTINUE ';'    { loop_continue(AT(@1)); }
+    | KW_RETURN ';'      { func_return(NULL, AT(@1)); }
+    | KW_RETURN expr ';' { func_return(&$2, AT(@2)); }
+    ;
+
+/* ---- blocks ---- */
+
+/* 1 = a scope was opened, 0 = not: the body of a function uses the scope that
+ * already holds the parameters. */
+block_open
+    : '{'
         {
-    if (loop_count == 0) {
-    diag_error(D_SEMANTIC, @1.first_line, @1.first_column, "'enough' used outside of a loop or switch");
-    } else {
-    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
-    }
-    }
-    | KW_CONTINUE ';' {
-    if (loop_count == 0 || loop_stack[loop_count - 1].next == NULL) {
-    diag_error(D_SEMANTIC, @1.first_line, @1.first_column, "'skip' used outside of a loop");
-    } else {
-    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].next);
-    }
-    }
-    | KW_RETURN ';' { func_return(NULL, @1.first_line, @1.first_column); }
-    | KW_RETURN expr ';' { func_return(&$2, @2.first_line, @2.first_column); }
+            $$ = !in_function_body;
+            if (in_function_body)
+                in_function_body = false;
+            else
+                scope_enter(SC_BLOCK, NULL);
+        }
     ;
 
-    // 1 = "I opened a scope", 0 = "I skipped".
-
-    block_open
-    : '{' {
-    if (in_function_body) {
-    in_function_body = false;
-    $$ = 0;
-    } else {
-    scope_enter(SC_BLOCK, NULL);
-    $$ = 1;
-    }
-    }
+block
+    : block_open block_rest { if ($1) scope_exit(); }
     ;
 
-    block
-    : block_open block_rest
-        {
-    if ($1 == 1) {
-    scope_exit();
-    }
-    }
-    ;
-
-    /* everything after the '{' */
-    block_rest
-    : '}' // empty block
+/* everything after the '{': declarations, then statements */
+block_rest
+    : '}'
     | statementList '}'
     | declList '}'
-    | declList statementList '}' // declares before statements
+    | declList statementList '}'
     | error '}' { yyerrok; } /* M1 (T1.2): garbage up to the closing brace */
     ;
 
-    /* A header whose '(' is never closed, e.g. knead (x > 3 {
-     * Skips to the '{' of the body instead of looking for a ')' that may be
-     * anywhere further down, so the body and the code after it are still
-     * parsed. Used after "KEYWORD '('", next to the error ')' rule. */
-    unclosed_open
+/* A header whose '(' is never closed, e.g. knead (x > 3 {
+ * Skips to the '{' of the body instead of looking for a ')' that may be
+ * anywhere further down, so the body and the code after it are still
+ * parsed. Used after "KEYWORD '('", next to the error ')' rule. */
+unclosed_open
     : error '{' { yyerrok; scope_enter(SC_BLOCK, NULL); }
     ;
 
-    unclosed_block
+unclosed_block
     : unclosed_open block_rest { scope_exit(); }
     ;
 
-    statementList
+statementList
     : statement
     | statementList statement
     | statementList misplaced_decl
     ;
 
-    misplaced_decl
-    : var_decl { misplaced_declaration($1, @1); }
+misplaced_decl
+    : var_decl { misplaced_declaration($1, AT(@1)); }
     | misplaced_def
     ;
 
-    misplacedList
+misplacedList
     : misplaced_decl
     | misplacedList misplaced_decl
     ;
 
-    declList
+declList
     : decl
     | misplaced_def
     | declList decl
     | declList misplaced_def
     ;
 
-    // functions and classes belong at the top level
-    misplaced_def
-    : func_head { misplaced_definition("function", $1, "a block", @1); }
-    block { func_end($1); }
-    | open_func_head { misplaced_definition("function", $1, "a block", @1); }
-    block_rest { func_end($1); }
-    | class_head { misplaced_definition("class", $1, "a block", @1); }
-    class_rest { class_end($1); }
+/* functions and classes belong at the top level */
+misplaced_def
+    : func_head      { misplaced_definition("function", $1, "a block", AT(@1)); }
+      block          { func_end($1); }
+    | open_func_head { misplaced_definition("function", $1, "a block", AT(@1)); }
+      block_rest     { func_end($1); }
+    | class_head     { misplaced_definition("class", $1, "a block", AT(@1)); }
+      class_rest     { class_end($1); }
     ;
 
-    start_if
-    : KW_IF '(' expr ')'
-        {
-    char* label = new_label();
-    check_condition($3, "taste", @3.first_line, @3.first_column);
-    quad_emit("JZ", $3.place, NULL, label);
-    $$ = label;
-    }
-    | KW_IF '(' error ')' /* M1 (T1.2): bad condition; quads are off after a syntax error */
-        {
-    yyerrok;
-    $$ = new_label();
-    }
+/* ---- taste ---- */
+
+start_if
+    : KW_IF '(' expr ')'  { $$ = if_begin($3, AT(@3)); }
+    | KW_IF '(' error ')' { yyerrok; $$ = new_label(); }
     ;
 
-    if_then
-    : start_if block
-        {
-    char* label = new_label();
-    quad_emit("JMP", NULL, NULL, label);
-    $<sval>$ = label;
-    quad_emit("LABEL", NULL, NULL, $1);
-    }
-    | KW_IF '(' unclosed_block /* missing ')' */
-        { $$ = new_label(); }
+if_then /* a taste followed by an otherwise */
+    : start_if block           { $$ = if_else($1); }
+    | KW_IF '(' unclosed_block { $$ = new_label(); }
     ;
 
-    if_stmt
-    // if (expr) {....}
-    : start_if block
-        {
-    quad_emit("LABEL", NULL, NULL, $1);
-    }
-    // if (expr) {....} else {...}
-    | if_then
-    KW_ELSE block
-        {
-    quad_emit("LABEL", NULL, NULL, $1);
-
-    }
-    // if (expr) {....} else if_statment (nesting)
-    | if_then
-    KW_ELSE
-    if_stmt
-        {
-    quad_emit("LABEL", NULL, NULL, $1);
-
-    }
-    | KW_IF '(' unclosed_block /* missing ')' */
+if_stmt
+    : start_if block           { label_place($1); }
+    | if_then KW_ELSE block    { label_place($1); }
+    | if_then KW_ELSE if_stmt  { label_place($1); }
+    | KW_IF '(' unclosed_block
     ;
 
-    start_while
-    : %empty {
-    char* label = new_label();
-    quad_emit("LABEL", NULL, NULL, label);
-    $$ = label;
-    }
+/* ---- knead ---- */
+
+start_while
+    : %empty { $$ = label_here(); }
     ;
 
-    while_stmt
+while_stmt
     : KW_WHILE start_while '(' expr ')'
-        {
-    char* label = new_label();
-    check_condition($4, "knead", @4.first_line, @4.first_column);
-    quad_emit("JZ", $4.place, NULL, label);
-    $<sval>$ = label;
-    loop_push( label, $2);
-    }
-    block
-        {
-    quad_emit("JMP", NULL, NULL, $2);
-    quad_emit("LABEL", NULL, NULL, $<sval>6);
-    loop_pop();
-    }
-    | KW_WHILE start_while '(' error ')' /* M1 (T1.2): bad condition */
-        { yyerrok; loop_push(new_label(), $2); }
-    block { loop_pop(); }
-    | KW_WHILE start_while '(' unclosed_open /* missing ')' */
-        { loop_push(new_label(), $2); }
-    block_rest { loop_pop(); scope_exit(); }
+        { while_begin($2, $4, AT(@4)); }
+      block
+        { loop_end(); }
+    | KW_WHILE start_while '(' error ')'
+        { yyerrok; loop_begin_broken(); }
+      block
+        { loop_abandon(); }
+    | KW_WHILE start_while '(' unclosed_open
+        { loop_begin_broken(); }
+      block_rest
+        { loop_abandon(); scope_exit(); }
     ;
 
-    // for nested while
-    /*
-    while_stmt ends with block.
-    A block contains stmts,
-    a stmts is made of statements,
-    and while_stmt is one of the alternatives of statement
-    */
+/* ---- stir ---- */
 
-    /*
-    do {
-    block
-    }
-    while (expr)
-    */
-
-    start_repeat
-    : KW_REPEAT {
-    char* label = new_label();
-    char* repeat_end = new_label();
-    char* repeat_next = new_label();
-    loop_push(repeat_end,repeat_next);
-    quad_emit("LABEL", NULL, NULL, label);
-    $$ = label;
-    }
+start_repeat
+    : KW_REPEAT { $$ = repeat_begin(); }
     ;
 
-    repeat_stmt
-    : start_repeat
-    block
-        {
-    quad_emit("LABEL", NULL, NULL, loop_stack[loop_count - 1].next);
-    }
-    KW_UNTIL '(' expr ')' ';' {
-    check_condition($6, "until", @6.first_line, @6.first_column);
-    quad_emit("JZ", $6.place, NULL, $1);
-    quad_emit("LABEL", NULL, NULL, loop_stack[loop_count - 1].end);
-    loop_pop();
-    };
+repeat_stmt
+    : start_repeat block
+        { repeat_test(); }
+      KW_UNTIL '(' expr ')' ';'
+        { repeat_end($1, $6, AT(@6)); }
+    ;
 
-    /*
-    for int i = 0 -> decl
-    for i = 0 -> assignment
-    i < 5 -> expression
-    i = i + 1 -> assignment
-    */
+/* ---- slice ---- */
 
-    for_scope
+/* The header has a scope of its own, so its variable belongs to the loop. */
+for_scope
     : %empty { scope_enter(SC_BLOCK, NULL); }
     ;
 
-    for_start
-    : %empty {
-    char* label = new_label();
-    quad_emit("LABEL", NULL, NULL, label);
-    $$ = label;
-    };
+for_start
+    : %empty { $$ = label_here(); }
+    ;
 
-    for_cond
-    : expr ';' {
-    $$.end = new_label();
-    $$.body = new_label();
-    $$.step = new_label();
-    check_condition($1, "slice", @1.first_line, @1.first_column);
-    quad_emit("JZ", $1.place, NULL, $$.end);
-    quad_emit("JMP", NULL, NULL, $$.body);
-    quad_emit("LABEL", NULL, NULL, $$.step );
-    }
+for_cond
+    : expr ';' { $$ = for_test($1, AT(@1)); }
+    ;
 
-    for_init
+for_init
     : assignment ';'
     | decl
     ;
 
-    for_stmt
-    : KW_FOR '(' for_scope for_init for_start for_cond assignment ')' {
-    quad_emit("JMP", NULL, NULL, $5);
-    quad_emit("LABEL", NULL, NULL, $6.body);
-    loop_push($6.end, $6.step);
-    } block {
-    quad_emit("JMP", NULL, NULL, $6.step);
-    quad_emit("LABEL", NULL, NULL, $6.end);
-    loop_pop();
-    scope_exit();
-    }
-    | KW_FOR '(' for_scope error ')' /* M1 (T1.2): bad loop header */
-        { yyerrok; loop_push(new_label(), new_label()); }
-    block { loop_pop(); scope_exit(); }
-    | KW_FOR '(' for_scope unclosed_open /* missing ')' */
-        { loop_push(new_label(), new_label()); }
-    block_rest { loop_pop(); scope_exit(); scope_exit(); } /* the body, then for_scope */
+for_stmt
+    : KW_FOR '(' for_scope for_init for_start for_cond assignment ')'
+        { for_body($5, $6); }
+      block
+        { loop_end(); scope_exit(); }
+    | KW_FOR '(' for_scope error ')'
+        { yyerrok; loop_begin_broken(); }
+      block
+        { loop_abandon(); scope_exit(); }
+    | KW_FOR '(' for_scope unclosed_open
+        { loop_begin_broken(); }
+      block_rest
+        { loop_abandon(); scope_exit(); scope_exit(); } /* the body, then for_scope */
     ;
 
-    /*
-    * Case labels are literal constants only (like C and Java):
-    * int, negative int, char, string, bool.
-    * - No floats: a switch tests exact equality, which is unreliable
-    *   for floating-point values (0.1 + 0.2 != 0.3).
-    * - No variables, not even secretSauce constants: the parser cannot tell
-    *   them apart from normal variables without a symbol table (Phase II).
-    *   Constant labels also allow jump tables and duplicate-case detection.
-    */
-    case_const
-    : INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int($1)); }
-    | CHAR_LIT { $$ = expr_attr(type_make(T_CHAR), lit_char($1)); }
-    | STRING_LIT { $$ = expr_attr(type_make(T_STRING), lit_string($1)); }
-    | BOOL_LIT { $$ = expr_attr(type_make(T_BOOL), xstrdup($1 ? "true" : "false")); }
-    | '-' INT_LIT { $$ = expr_attr(type_make(T_INT), lit_int(-$2)); }
+/* ---- menu ---- */
+
+/* Case labels are literal constants only (like C and Java):
+ * int, negative int, char, string, bool.
+ * - No floats: a switch tests exact equality, which is unreliable
+ *   for floating-point values (0.1 + 0.2 != 0.3).
+ * - No variables, not even secretSauce constants. Constant labels also allow
+ *   jump tables and duplicate-case detection. */
+case_const
+    : INT_LIT     { $$ = literal_int($1); }
+    | CHAR_LIT    { $$ = literal_char($1); }
+    | STRING_LIT  { $$ = literal_string($1); }
+    | BOOL_LIT    { $$ = literal_bool($1); }
+    | '-' INT_LIT { $$ = literal_int(-$2); }
     ;
 
-    // statement contains the break keyword
-    // and break keyword is optional
-    // case body could be empty also
-    // a dish is not a block, so declarations need their own { } in it
-    case_body
+/* May be empty, and enough is optional. A dish is not a block, so
+ * declarations need their own { } in it. */
+case_body
     : statementList
     | misplacedList
     | misplacedList statementList
     | %empty
     ;
 
-    case
-    : KW_CASE case_const ':' {
-    char *label = new_label();
-    quad_emit("LABEL", NULL, NULL, label);
-    Type subject = loop_stack[loop_count - 1].subject_type;
-    if (!type_is_error(subject) && !type_equal(subject, $2.type))
-    diag_error(D_SEMANTIC, @2.first_line, @2.first_column,
-    "case %s is %s but the menu tests %s",
-    $2.place, type_name($2.type), type_name(subject));
-    /* duplicate check: only this switch's cases, before adding the new one */
-    for (int i = loop_stack[loop_count - 1].first_case; i < case_count; i++) {
-    if (strcmp(case_list[i].value, $2.place) == 0) {
-    diag_error(D_SEMANTIC, @2.first_line, @2.first_column, "duplicate case %s", $2.place);
-    break;
-    }
-    }
-    case_add($2.place, label);
-    }case_body
+case
+    : KW_CASE case_const ':' { switch_case($2, AT(@2)); } case_body
     ;
 
-    default_stmt
-    : KW_DEFAULT ':' {
-    char *default_label = new_label();
-    quad_emit("LABEL", NULL, NULL, default_label);
-    $<sval>$ = default_label;
-    } case_body {
-    $$ = $<sval>3;
-    }
+default_stmt
+    : KW_DEFAULT ':' { $<sval>$ = label_here(); } case_body { $$ = $<sval>3; }
     ;
 
-    caseList
+caseList
     : case
     | caseList case
     ;
 
-    /*
-    menu (x) { }                         ← rejected
-    menu (x) { houseSpecial: y = 1; }    ← rejected (default only, no cases)
-
-    checked this both, but C and Java allow it.
-    But since it is not reasonable code or has no meaning,
-    so it is useful for me to not allow it.
-    */
-
-    start_switch
-    : KW_SWITCH '(' expr ')'
-        {
-    char* test_label = new_label(); // test against each case
-    char* end_label = new_label();
-    quad_emit("JMP", NULL, NULL, test_label);
-    $$ = test_label;
-
-    // handle switch in a loop
-    if (loop_count == 0) {
-    loop_push(end_label, NULL);
-    } else {
-    loop_push(end_label, loop_stack[loop_count - 1].next);
-    }
-    /* after the push, so the top box is this switch's own */
-    loop_stack[loop_count - 1].first_case = case_count;
-    loop_stack[loop_count - 1].subject = $3.place;
-    loop_stack[loop_count - 1].subject_type = $3.type;
-
-    }
-    | KW_SWITCH '(' error ')' /* M1 (T1.2): bad subject */
-        {
-    yyerrok;
-    $$ = new_label();
-    switch_push_unknown();
-    }
+start_switch
+    : KW_SWITCH '(' expr ')'  { $$ = switch_begin($3); }
+    | KW_SWITCH '(' error ')' { yyerrok; $$ = switch_begin_broken(); }
     ;
 
-    switch_open
-    : start_switch '{' { $$ = $1; }
-    | KW_SWITCH '(' error '{' /* missing ')' */
-        {
-    yyerrok;
-    $$ = new_label();
-    switch_push_unknown();
-    }
+switch_open
+    : start_switch '{'        { $$ = $1; }
+    | KW_SWITCH '(' error '{' { yyerrok; $$ = switch_begin_broken(); }
     ;
 
-    switch_stmt
-    : switch_open caseList '}' {
-    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
-    quad_emit("LABEL", NULL, NULL, $1);
-
-    emit_case_tests();
-    case_count = loop_stack[loop_count - 1].first_case;
-
-    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
-    quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
-    loop_pop();
-    }
-    | switch_open caseList default_stmt '}' {
-    quad_emit("JMP", NULL, NULL, loop_stack[loop_count - 1].end);
-    quad_emit("LABEL", NULL, NULL, $1);
-
-    emit_case_tests();
-    case_count = loop_stack[loop_count - 1].first_case;
-
-    quad_emit("JMP", NULL, NULL, $3);
-    quad_emit("LABEL", NULL, NULL,  loop_stack[loop_count - 1].end);
-    loop_pop();
-    }
-    | switch_open error '}' /* M1 (T1.2): garbage among the cases */
-        {
-    yyerrok;
-    case_count = loop_stack[loop_count - 1].first_case;
-    loop_pop();
-    }
+/* At least one dish is required. C and Java accept these two, but they do
+ * nothing useful, so both are rejected here:
+ *   menu (x) { }
+ *   menu (x) { houseSpecial: y = 1; } */
+switch_stmt
+    : switch_open caseList '}'              { switch_end($1, NULL); }
+    | switch_open caseList default_stmt '}' { switch_end($1, $3); }
+    | switch_open error '}'                 { yyerrok; switch_abandon(); } /* M1 (T1.2): garbage among the cases */
     ;
 
+/* ======================================================================
+ * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
+ * func_def func_head params_opt params call args_opt args postfix
+ * class_def class_head members_opt member attr_def ctor_def ctor_head
+ * ====================================================================== */
 
-    /* ======================================================================
-    * SECTION D: FUNCTIONS, CLASSES AND OBJECTS (owner: M4)
-    * func_def func_head params_opt params call args_opt args postfix
-    * class_def class_head members_opt member attr_def ctor_def ctor_head
-    * ====================================================================== */
+/* ---- functions ---- */
 
-    func_def
-    : func_head block { func_end($1); }
+func_def
+    : func_head block           { func_end($1); }
     | open_func_head block_rest { func_end($1); }
     ;
 
-    func_head
+func_head
     : type IDENT '(' params_opt ')'
-        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); }
+        { $$ = func_begin($1, $2, $4, AT(@2)); }
     | KW_VOID IDENT '(' params_opt ')'
-        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); }
+        { $$ = func_begin(type_make(T_VOID), $2, $4, AT(@2)); }
     /* M1 (T1.2): bad parameter list; the body is still parsed */
     | type IDENT '(' bad_params
-        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); }
+        { $$ = func_begin($1, $2, $4, AT(@2)); }
     | KW_VOID IDENT '(' bad_params
-        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); }
+        { $$ = func_begin(type_make(T_VOID), $2, $4, AT(@2)); }
     ;
 
-    /* The parameter list is never closed: the '{' of the body is part of the
-     * head, so block_open does not run and its flag is cleared here. */
-    open_func_head
+/* The parameter list is never closed: the '{' of the body is part of the
+ * head, so block_open does not run and its flag is cleared here. */
+open_func_head
     : type IDENT '(' unclosed_params
-        { $$ = func_begin($1, $2, $4, @2.first_line, @2.first_column); in_function_body = false; }
+        { $$ = func_begin($1, $2, $4, AT(@2)); in_function_body = false; }
     | KW_VOID IDENT '(' unclosed_params
-        { $$ = func_begin(type_make(T_VOID), $2, $4, @2.first_line, @2.first_column); in_function_body = false; }
+        { $$ = func_begin(type_make(T_VOID), $2, $4, AT(@2)); in_function_body = false; }
     ;
 
-    /* Both keep the parameters read before the mistake, so the body does not
-     * report them as undeclared. */
-    bad_params
-    : error ')' { yyerrok; $$ = paramlist_new(); }
+/* Both keep the parameters read before the mistake, so the body does not
+ * report them as undeclared. */
+bad_params
+    : error ')'        { yyerrok; $$ = paramlist_new(); }
     | params error ')' { yyerrok; $$ = $1; }
     ;
 
-    unclosed_params /* missing ')' */
-    : error '{' { yyerrok; $$ = paramlist_new(); }
+unclosed_params /* missing ')' */
+    : error '{'        { yyerrok; $$ = paramlist_new(); }
     | params error '{' { yyerrok; $$ = $1; }
     ;
 
-    params_opt
-    : %empty { $$ = paramlist_new(); }
+params_opt
+    : %empty  { $$ = paramlist_new(); }
     | KW_VOID { $$ = paramlist_new(); }
-    | params { $$ = $1; }
+    | params  { $$ = $1; }
     ;
 
-    params
-    : type IDENT
-        { $$ = paramlist_append(paramlist_new(), $1, $2, @2.first_line, @2.first_column); }
-    | params ',' type IDENT
-        { $$ = paramlist_append($1, $3, $4, @4.first_line, @4.first_column); }
+params
+    : type IDENT            { $$ = paramlist_append(paramlist_new(), $1, $2, AT(@2)); }
+    | params ',' type IDENT { $$ = paramlist_append($1, $3, $4, AT(@4)); }
     ;
 
-    /* Plain calls: M1 (T1.9), see function_call() in calls.h. Method calls: M4. */
-    call
-    : IDENT '(' args_opt ')' { $$ = function_call($1, $3, @1.first_line, @1.first_column); }
-    | postfix '.' IDENT '(' args_opt ')' { $$ = method_call($1, $3, $5, @3.first_line, @3.first_column); }
+/* ---- calls and values ---- */
+
+/* Plain calls: M1 (T1.9), see function_call() in calls.h. Method calls: M4. */
+call
+    : IDENT '(' args_opt ')'             { $$ = function_call($1, $3, AT(@1)); }
+    | postfix '.' IDENT '(' args_opt ')' { $$ = method_call($1, $3, $5, AT(@3)); }
     ;
 
-    /* The arguments in order, as an ArgList of {type, place}. Complete. */
-    args_opt
+/* The arguments in order, as an ArgList of {type, place}. */
+args_opt
     : %empty { $$ = arglist_new(); }
-    | args { $$ = $1; }
+    | args   { $$ = $1; }
     ;
 
-    args
-    : expr { $$ = arglist_append(arglist_new(), $1); }
+args
+    : expr          { $$ = arglist_append(arglist_new(), $1); }
     | args ',' expr { $$ = arglist_append($1, $3); }
     ;
 
-    postfix
-    : IDENT { $$ = name_value($1, @1.first_line, @1.first_column); }
-    | KW_THIS { $$ = this_value(@1.first_line, @1.first_column); }
-    | call { $$ = call_as_value($1, @1.first_line, @1.first_column); } /* M1 (T1.9): void call used as a value */
-    | postfix '.' IDENT { $$ = member_read($1, $3, @3.first_line, @3.first_column); }
-    | KW_NEW IDENT '(' args_opt ')' { $$ = object_new($2, $4, @2.first_line, @2.first_column); }
-    | '(' expr ')' { $$ = $2; }
+postfix
+    : IDENT             { $$ = name_value($1, AT(@1)); }
+    | KW_THIS           { $$ = this_value(AT(@1)); }
+    | call              { $$ = call_as_value($1, AT(@1)); } /* M1 (T1.9): void call used as a value */
+    | postfix '.' IDENT { $$ = member_read($1, $3, AT(@3)); }
+    | KW_NEW IDENT '(' args_opt ')' { $$ = object_new($2, $4, AT(@2)); }
+    | '(' expr ')'      { $$ = $2; }
     ;
 
-    class_def
+/* ---- classes ---- */
+
+class_def
     : class_head class_rest { class_end($1); }
     ;
 
-    class_rest
+class_rest
     : members_opt '}'
     | members_opt error '}' { yyerrok; } /* M1 (T1.2) */
     ;
 
-    class_head
-    : KW_CLASS IDENT '{' { $$ = class_begin($2, @2.first_line, @2.first_column); }
+class_head
+    : KW_CLASS IDENT '{' { $$ = class_begin($2, AT(@2)); }
     ;
 
-    members_opt
+members_opt
     : %empty
     | members_opt member
     ;
 
-    member
+member
     : attr_def
     | func_def
     | ctor_def
-    | class_head { misplaced_definition("class", $1, "another class", @1); }
-    class_rest { class_end($1); }
+    | class_head { misplaced_definition("class", $1, "another class", AT(@1)); }
+      class_rest { class_end($1); }
     ;
 
-    attr_def
+attr_def
     : type IDENT ';'
-        { attr_declare($1, $2, false, NULL, @2.first_line, @2.first_column); }
+        { attr_declare($1, $2, false, NULL, AT(@2)); }
     | type IDENT '=' expr ';'
-        { attr_declare($1, $2, false, &$4, @2.first_line, @2.first_column); }
+        { attr_declare($1, $2, false, &$4, AT(@2)); }
     | KW_CONST type IDENT '=' expr ';'
-        { attr_declare($2, $3, true, &$5, @3.first_line, @3.first_column); }
+        { attr_declare($2, $3, true, &$5, AT(@3)); }
     | error ';' { yyerrok; } /* M1 (T1.2): skip a broken attribute */
     ;
 
-    ctor_def
-    : ctor_head block { func_end($1); }
+ctor_def
+    : ctor_head block           { func_end($1); }
     | open_ctor_head block_rest { func_end($1); }
     ;
 
-    ctor_head
-    : IDENT '(' params_opt ')'
-        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); }
-    | IDENT '(' bad_params /* M1 (T1.2): bad parameter list */
-        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); }
+ctor_head
+    : IDENT '(' params_opt ')' { $$ = ctor_begin($1, $3, AT(@1)); }
+    | IDENT '(' bad_params     { $$ = ctor_begin($1, $3, AT(@1)); } /* M1 (T1.2) */
     ;
 
-    open_ctor_head
+open_ctor_head
     : IDENT '(' unclosed_params /* missing ')' */
-        { $$ = ctor_begin($1, $3, @1.first_line, @1.first_column); in_function_body = false; }
+        { $$ = ctor_begin($1, $3, AT(@1)); in_function_body = false; }
     ;
 
-    %%
+%%
 
-    /* ======================================================================
-    * SYNTAX ERROR REPORTING (owner: M1, tasks T1.2 and T1.3)
-    *
-    * Every syntax error is recorded through diag_error(D_SYNTAX, ...) and
-    * turns quadruple output off (a program with syntax errors has no
-    * meaningful code). At most one syntax error is reported per line, so a
-    * recovery that resynchronizes on the same line does not add noise.
-    * ====================================================================== */
+/* ======================================================================
+ * SYNTAX ERROR REPORTING (owner: M1, tasks T1.2 and T1.3)
+ *
+ * Every syntax error is recorded through diag_error(D_SYNTAX, ...) and
+ * turns quadruple output off (a program with syntax errors has no
+ * meaningful code). At most one syntax error is reported per line, so a
+ * recovery that resynchronizes on the same line does not add noise.
+ * ====================================================================== */
 
-    extern char *yytext;
+extern char *yytext;
 
-    #define LEXEME_MAX 32   /* longest lexeme quoted in a message */
+#define LEXEME_MAX 32   /* longest lexeme quoted in a message */
 
-    /* Display name of a grammar symbol: 'taste', identifier, ';', end of file. */
-    static const char *symbol_display(yysymbol_kind_t kind)
-        {
+/* Display name of a grammar symbol: 'taste', identifier, ';', end of file. */
+static const char *symbol_display(yysymbol_kind_t kind)
+{
     if (kind == YYSYMBOL_YYEOF)
-    return "end of file";
+        return "end of file";
     if (kind == YYSYMBOL_YYUNDEF)
-    return "invalid token";
+        return "invalid token";
     const char *name = yysymbol_name(kind);
     const char *shown = token_display_name(name);
     return shown ? shown : name;   /* single characters are already ';' */
-    }
+}
 
-    /* Called by Bison for every syntax error (parse.error custom). */
-    static int yyreport_syntax_error(const yypcontext_t *ctx)
-        {
+/* Called by Bison for every syntax error (parse.error custom). */
+static int yyreport_syntax_error(const yypcontext_t *ctx)
+{
     const YYLTYPE *loc = yypcontext_location(ctx);
     int line = loc->first_line;
     int col = loc->first_column;
 
     quad_disable();
     if (diag_has(D_SYNTAX, line))   /* one report per line */
-    return 0;
+        return 0;
 
     char msg[512];
     int n = 0;
     yysymbol_kind_t bad = yypcontext_token(ctx);
 
     if (bad == YYSYMBOL_YYEMPTY)
-    n = snprintf(msg, sizeof msg, "unexpected input");
+        n = snprintf(msg, sizeof msg, "unexpected input");
     else
     {
-    n = snprintf(msg, sizeof msg, "unexpected %s", symbol_display(bad));
-    /* Quote what was written for names and literals: identifier 'foo' */
-    if (bad == YYSYMBOL_IDENT || bad == YYSYMBOL_INT_LIT || bad == YYSYMBOL_FLOAT_LIT ||
-    bad == YYSYMBOL_CHAR_LIT || bad == YYSYMBOL_STRING_LIT || bad == YYSYMBOL_BOOL_LIT)
-    {
-    int len = (int)strlen(yytext);
-    if (bad == YYSYMBOL_IDENT)
-    n += snprintf(msg + n, sizeof msg - (size_t)n, " '%.*s%s'",
-    LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
-    else
-    n += snprintf(msg + n, sizeof msg - (size_t)n, " %.*s%s",
-    LEXEME_MAX, yytext, len > LEXEME_MAX ? "..." : "");
-    }
+        n = snprintf(msg, sizeof msg, "unexpected %s", symbol_display(bad));
+        /* Quote what was written for names and literals: identifier 'foo' */
+        if (bad == YYSYMBOL_IDENT || bad == YYSYMBOL_INT_LIT || bad == YYSYMBOL_FLOAT_LIT ||
+            bad == YYSYMBOL_CHAR_LIT || bad == YYSYMBOL_STRING_LIT || bad == YYSYMBOL_BOOL_LIT)
+        {
+            const char *quote = bad == YYSYMBOL_IDENT ? "'" : ""; /* literals show their own */
+            n += snprintf(msg + n, sizeof msg - (size_t)n, " %s%.*s%s%s", quote, LEXEME_MAX,
+                          yytext, strlen(yytext) > LEXEME_MAX ? "..." : "", quote);
+        }
     }
 
     /* "expecting A, B or C", only when the list is short enough to help */
@@ -1225,22 +686,22 @@ static void assign(LValue lv, ExprAttr value, YYLTYPE at)
     yysymbol_kind_t expected[EXPECTED_MAX];
     int count = yypcontext_expected_tokens(ctx, expected, EXPECTED_MAX);
     if (count < 0)
-    return count;   /* YYENOMEM */
+        return count;   /* YYENOMEM */
     for (int i = 0; i < count && n < (int)sizeof msg; i++)
-    n += snprintf(msg + n, sizeof msg - (size_t)n, "%s%s",
-    i == 0 ? ", expecting " : (i == count - 1 ? " or " : ", "),
-    symbol_display(expected[i]));
+        n += snprintf(msg + n, sizeof msg - (size_t)n, "%s%s",
+                      i == 0 ? ", expecting " : (i == count - 1 ? " or " : ", "),
+                      symbol_display(expected[i]));
 
     diag_error(D_SYNTAX, line, col, "%s", msg);
     return 0;
-    }
+}
 
-    /* Bison still calls yyerror for internal failures, e.g. "memory exhausted". */
-    void yyerror(const char *msg)
-        {
+/* Bison still calls yyerror for internal failures, e.g. "memory exhausted". */
+void yyerror(const char *msg)
+{
     quad_disable();
-    diag_error(D_SYNTAX, yylloc.first_line, yylloc.first_column, "%s", msg);
-    }
+    diag_error(D_SYNTAX, AT(yylloc), "%s", msg);
+}
 
 /* ======================================================================
  * MISSING ';'
